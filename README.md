@@ -10,9 +10,7 @@
 
 The deposited preprint reports an upper bound for the Sidon autoconvolution constant (Optimization Problem 1a):
 
-[
-C_{1a} < 1.502640306396720011.
-]
+**\(C_{1a} < 1.502640306396720011\)**
 
 The reported certificate uses **1,979,172 nonnegative integer coefficients**. The accompanying Zenodo record contains a three-page article and a verification package. The article reports comparisons of **3,958,343** autoconvolution coefficients using independent exact-arithmetic approaches (GMP/Kronecker, NTT/CRT and Python arithmetic).
 
