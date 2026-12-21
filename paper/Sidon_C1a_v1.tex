@@ -1,0 +1,101 @@
+\documentclass[11pt,a4paper]{article}
+\usepackage[margin=26mm]{geometry}
+\usepackage{amsmath,amssymb,booktabs,xcolor,fancyhdr}
+\usepackage[colorlinks=true,urlcolor=teal,linkcolor=teal]{hyperref}
+\definecolor{ink}{HTML}{17304A}
+\definecolor{accent}{HTML}{006960}
+\hypersetup{pdftitle={An exact step-function bound for the Sidon autoconvolution constant},pdfauthor={Milton Roberto Escobar Brunaud}}
+\pagestyle{fancy}\fancyhf{}\setlength{\headheight}{15pt}
+\fancyhead[L]{\small\color{ink}SIDON AUTOCONVOLUTION}\fancyhead[R]{\small\color{accent}K03-Q \quad / \quad PREPRINT v1}
+\fancyfoot[L]{\small 20 December 2026 \quad $\cdot$ \quad Research note}\fancyfoot[R]{\thepage}
+\setlength{\parindent}{0pt}\setlength{\parskip}{6pt}
+\newcommand{\heading}[1]{\par\medskip{\large\bfseries\color{accent}#1}\par}
+\newcommand{\C}{C_{1a}}
+\linespread{1.12}
+\begin{document}
+{\huge\bfseries\color{ink} An exact step-function bound for the\\[4pt] Sidon autoconvolution constant\par}
+\medskip
+{\large Milton Roberto Escobar Brunaud}\par
+Independent researcher, Chile \quad
+\href{https://orcid.org/0009-0005-5155-5035}{ORCID 0009-0005-5155-5035}
+\heading{1. Abstract and result}
+A nonnegative step function on $1{,}979{,}172$ equal cells gives the strict bound
+\[
+\boxed{\displaystyle \C < 1.502640306396720011.}
+\]
+The construction refines Shuang Sun's 989,586-cell witness [2]. The reduction in the exact ratio relative to that witness is approximately $9.35763\times10^{-12}$. The last step varies the split of each cell while keeping its mass fixed. The point of this note is the explicit certificate. No optimality or priority claim is made.
+
+\heading{2. From a finite vector to a continuous bound}
+In the formulation of [1], $\C$ is the largest constant for which every admissible nonnegative $f$ satisfies
+\[
+ \max_{|t|\leq 1/2}(f*f)(t)\ \geq\ \C\left(\int_{-1/4}^{1/4} f(x)\,dx\right)^2,\qquad
+ (f*f)(t)=\int_{\mathbb R} f(t-x)f(x)\,dx .
+\]
+Take the nonnegative integers $a_0,\ldots,a_{N-1}$ in the supplied file \texttt{flex.u128le}. Write $S=\sum_i a_i>0$ and $w=1/(2N)$. Set $I_i=[-1/4+iw,-1/4+(i+1)w)$ and
+\[
+ f(x)=\frac{1}{wS}\sum_{i=0}^{N-1}a_i\,\mathbf{1}_{I_i}(x).
+\]
+Then $f$ has integral one. Each $\mathbf{1}_{I_i}*\mathbf{1}_{I_j}$ is triangular with peak $w$ at $-1/2+(i+j+1)w$ and vanishes at every other grid knot. Thus $f*f$ is affine between consecutive knots and vanishes at both endpoints. Extending $a$ by zero, put
+\[
+ c_k=\sum_i a_i a_{k-i},\qquad M=\max_{0\le k\le 2N-2}c_k .
+\]
+The value at the $(k+1)$st knot is $2Nc_k/S^2$, counting the left endpoint as knot zero. Hence $\C\leq Q(a)=2NM/S^2$. The integer computation on page 3 proves the displayed bound.
+\newpage
+\heading{3. Refinement by splitting cells}
+The starting heights are those of Sun [2]. The intermediate searches adjusted heights by integer increments, allowed entries to reach zero, and compared solutions with and without constraints on previously zero entries. An integer mixture of two such solutions was further optimized together with affine splitting parameters. The resulting $n=989{,}586$ heights $h_i$ are the common input to the final comparison below.
+
+Following the affine splitting idea of Seelman [3], replace each $h_i$ by
+\[
+ a_{2i}=h_i+d_i,\qquad a_{2i+1}=h_i-d_i,\qquad |d_i|\le h_i .
+\]
+The sum doubles, as does the number of cells. Each pair keeps the same normalized mass. With $c=h*h$, $b=h*d$ and $e=d*d$, using zero extension, expansion of the discrete convolution gives
+\begin{align*}
+ (a*a)_{2j+1}&=2(c_j-e_j),\\
+ (a*a)_{2j}&=c_j+c_{j-1}+2(b_j-b_{j-1})+e_j+e_{j-1}.
+\end{align*}
+In particular, $d=0$ leaves $Q$ unchanged. For the odd knots the cross terms cancel. At even knots the difference of adjacent cross terms can create a new maximum.
+
+\heading{4. Search and comparison}
+With $u=i/n-1/2$, we first rounded $10^{-6}h_i P(u)$ to the nearest integer. We tried affine and quadratic polynomials, continuous piecewise linear functions on eight intervals, and a sum of quadratic and piecewise linear terms. A constrained optimizer added near-maximal knots iteratively. Finally we adjusted a common scale and individual offsets in the combined split using a smoothed maximum and L-BFGS. The optimization used floating-point FFTs. All reported bounds use the rounded integer vectors.
+\begin{center}
+\begin{tabular}{@{}lr@{}}
+\toprule
+Split on the same parent vector & $Q$ rounded upward to 18 places\\
+\midrule
+Affine (K03-O) & 1.502640306396746323\\
+Quadratic & 1.502640306396746317\\
+Eight linear pieces & 1.502640306396746258\\
+Quadratic plus linear pieces & 1.502640306396746252\\
+\textbf{Scale and individual offsets (K03-P)} & \textbf{1.502640306396720011}\\
+\bottomrule
+\end{tabular}
+\end{center}
+The last vector lowers the affine reference by approximately $2.63119\times10^{-14}$. These are outcomes of finite searches. They do not rank the best possible members of each family. The attached certificate verifies the final vector directly, without rerunning the search.
+\newpage
+\heading{5. Exact certificate}
+The witness consists of $N=1{,}979{,}172$ unsigned 128-bit integers, little-endian, without a header. Its length is 31,666,752 bytes. Its SHA-256 digest is
+\begin{center}\small\ttfamily
+97a78255254baa5a5e20de57f4c330f2c3f839d5d7f86839e2da4539e07616df
+\end{center}
+The unique maximizing index is $k=699{,}319$ (zero-based). The full integers are
+\begin{flushleft}\small\ttfamily
+S = 82211588464492421494748879038499789564136\\
+M = 2565710073498795700213723879928933231742666198065421592211188913234852083208
+\end{flushleft}
+With $L=1502640306396720011$, direct integer comparison gives
+\[
+ (L-1)S^2 < 10^{18}\,(2NM) < L S^2.
+\]
+For an offline replay, run \texttt{python3 -I verify\_decimal.py} alongside the witness. For every $k$, Cauchy--Schwarz gives $0\le c_k\le \sum_i a_i^2<10^{80}$. Thus squaring $\sum_i a_i10^{80i}$ yields all $3{,}958{,}343$ coefficients in blocks of 80 digits without carries. The checker uses CPython's decimal module with sufficient precision and traps both rounding and inexact arithmetic, following the decimal packing approach in [2].
+
+A separate GMP calculation uses base $2^{320}$. Five 61-bit modular number-theoretic transforms check every coefficient and the zero padding. Their moduli have product larger than $\sum_i a_i^2$. For each modulus $p$, the code checks $2^{32}\mid p-1$ and $g^{(p-1)/2}\equiv-1\bmod p$. Hence the order of $g$ modulo every prime divisor of $p$ is divisible by $2^{32}>\sqrt p$, proving primality. Agreement in the certified range implies equality. The decimal and binary coefficient streams also agree by SHA-256 after common encoding.
+
+\heading{6. Scope and disclosure}
+All computations were local. Independent third-party replay is invited. The witness is derived from Sun's data under CC BY-NC-SA 4.0. \par Attribution and data appear in \texttt{Sidon\_C1a\_certificate\_v1.zip}. OpenAI ChatGPT and Codex assisted with search design, code, computation, verification and drafting.
+
+\heading{References}
+{\small
+[1] T. Tao et al., \href{https://github.com/teorth/optimizationproblems/blob/main/constants/1a.md}{An autocorrelation constant related to Sidon sets}, problem 1a.\par
+[2] S. Sun, \href{https://github.com/DeepLSUN/optimization-certificates/tree/0c6a2ea7660f6ee9ac14b7d307ee82e5d9c22db1/bound-1a}{An upper bound for the first autocorrelation constant}, 20 Dec 2026, commit \texttt{0c6a2ea766}.\par
+[3] P. Seelman, \href{https://github.com/Aspect5/teorth-certificates/tree/d8a4994157dad6bcf79aab190815129fef6f3cca/1a-sidon}{Exact 4,194,304-cell upper bound and grid non-attainment proof}, 18 Dec 2026.\par}
+\end{document}

@@ -1,8 +1,11 @@
-*.bin
-product.bin
-fresh.json
 __pycache__/
 *.pyc
 *.o
-/ntt
-/packed
+/certificate/flex.u128le
+/certificate/product.bin
+/certificate/fresh.json
+/certificate/small.in
+/certificate/small.out
+/certificate/ntt
+/certificate/packed
+/certificate/core
