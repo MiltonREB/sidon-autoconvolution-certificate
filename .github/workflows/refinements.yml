@@ -1,0 +1,46 @@
+name: Replay F4 to F8
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  replay:
+    name: Verify F${{ matrix.version }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        version: [4, 5, 6, 7, 8]
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - run: sudo apt-get update && sudo apt-get install -y libgmp-dev g++ unzip
+      - name: Check archive and recompute exact bound
+        working-directory: evidence/F${{ matrix.version }}-2026-12-21
+        shell: bash
+        run: |
+          set -euo pipefail
+          archive=C1a_F${{ matrix.version }}_certificate.zip
+          if [[ -f "$archive.part00" ]]; then
+            cat "$archive".part[0-9][0-9] > "$archive"
+          fi
+          sha256sum -c SHA256SUMS
+          unzip -q "$archive" -d replay
+          cmp certificate.json replay/certificate.json
+          python3 replay/verify.py
+          python3 - <<'PY'
+          import json
+          from fractions import Fraction
+          from pathlib import Path
+          def read(path):
+              return json.loads(Path(path).read_text())
+          current = read('certificate.json')
+          previous = read('../F%d-2026-12-21/certificate.json' % (${{ matrix.version }} - 1))
+          assert current['parent_sha256'] == previous['witness_sha256']
+          assert Fraction(current['Q']) < Fraction(current['previous_Q']) == Fraction(previous['Q'])
+          print('PASS strict improvement and parent hash', current['upper_18'])
+          PY

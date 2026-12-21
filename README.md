@@ -8,7 +8,22 @@
 
 [![Exact certificate](https://github.com/MiltonREB/sidon-autoconvolution-certificate/actions/workflows/verify.yml/badge.svg)](https://github.com/MiltonREB/sidon-autoconvolution-certificate/actions/workflows/verify.yml)
 
-## Result
+## Follow-up certificates
+
+The best upper bound in this series is **C1a < 1.502640212694557420** (F8). These follow-ups are separate from the Zenodo preprint. Each folder contains the certificate, attribution and verification instructions. F5–F8 use numbered parts of the original ZIP files.
+
+| Certificate | Cells | Strict upper bound |
+|---|---:|---:|
+| [F3](evidence/F3-2026-12-21/) | 989,586 | 1.502640212969434353 |
+| [F4](evidence/F4-2026-12-21/) | 989,586 | 1.502640212926644585 |
+| [F5](evidence/F5-2026-12-21/) | 1,979,172 | 1.502640212903724585 |
+| [F6](evidence/F6-2026-12-21/) | 1,979,172 | 1.502640212852046552 |
+| [F7](evidence/F7-2026-12-21/) | 1,979,172 | 1.502640212777824944 |
+| [F8](evidence/F8-2026-12-21/) | 1,979,172 | 1.502640212694557420 |
+
+[Check the F4–F8 verification jobs](https://github.com/MiltonREB/sidon-autoconvolution-certificate/actions/workflows/refinements.yml). Automated verification checks arithmetic and file integrity. Independent review remains pending.
+
+## Original Zenodo result
 
 $$C_{1a} < 1.502640306396720011.$$
 
@@ -37,7 +52,7 @@ python3 prepare_witness.py
 
 Alternatively, download the ZIP from the DOI and run `python3 prepare_witness.py /path/to/Sidon_C1a_certificate_v1.zip`. The installer validates the fixed archive SHA-256, compares the repository files byte for byte against the archive, and installs only the witness. Several GB of RAM and writable disk space are needed.
 
-The [local replay log](evidence/local-replay-2026-12-21.txt) records a successful full replay with exit code 0. The GitHub-hosted run was blocked before starting, so a hosted reproduction remains pending.
+The [local replay log](evidence/local-replay-2026-12-21.txt) records a successful full replay with exit code 0. [GitHub Actions reproduced version 1.0](https://github.com/MiltonREB/sidon-autoconvolution-certificate/actions/runs/50832345764) on 21 December 2026.
 
 The verifier certifies the final witness. It does not rerun the full optimization search. Review the scripts and use an isolated writable directory. GitHub Actions provides a small-case test job and a full replay job. The full job must obtain the archive and finish all checks to pass.
 
