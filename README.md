@@ -37,6 +37,8 @@ python3 prepare_witness.py
 
 Alternatively, download the ZIP from the DOI and run `python3 prepare_witness.py /path/to/Sidon_C1a_certificate_v1.zip`. The installer validates the fixed archive SHA-256, compares the repository files byte for byte against the archive, and installs only the witness. Several GB of RAM and writable disk space are needed.
 
+The [local replay log](evidence/local-replay-2026-12-21.txt) records a successful full replay with exit code 0. The GitHub-hosted run was blocked before starting, so a hosted reproduction remains pending.
+
 The verifier certifies the final witness. It does not rerun the full optimization search. Review the scripts and use an isolated writable directory. GitHub Actions provides a small-case test job and a full replay job. The full job must obtain the archive and finish all checks to pass.
 
 ## Provenance and licensing

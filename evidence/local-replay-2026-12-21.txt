@@ -1,0 +1,39 @@
+Local reproduction of frozen certificate v1.0
+Tested source tree: 8826484fbaf2cb320bedc45c59c3001783ccf788
+Source commit: f0e2a612d5ef962e1ae5c08cf09cf300236c6e78
+Date: 2026-12-21 (America/Santiago)
+Environment: Linux x86_64; CPython 3.12.16; libmpdec 4.0.0;
+g++ 14.2.0; GMP linked locally.
+Archive source: local copy of Sidon_C1a_certificate_v1.zip.
+Archive SHA-256: fd1e38107baefcc7ab73da5926b5a23ba660a3a39b3709e6c1598c9d4cd98664
+Archive size: 22785650 bytes.
+Archive installation: PASS archived ZIP, 14 manifest entries, repository text files, witness SHA-256.
+Command: cd certificate && sh replay.sh
+Exit code: 0
+Elapsed: 32.218 s (shell time, replay only)
+Scope: author-project local replay. Not external reviewer replication.
+The GitHub-hosted jobs did not start; this log is not from GitHub Actions.
+Exact stdout follows.
+
+ATTRIBUTION.md: OK
+LICENSES.md: OK
+README.md: OK
+SUN_SOURCES.md: OK
+compare.py: OK
+controls.py: OK
+decimal.json: OK
+flex.json: OK
+flex.u128le: OK
+ntt.cpp: OK
+packed.cpp: OK
+replay.sh: OK
+tests.py: OK
+verify_decimal.py: OK
+PASS decimal: 18 direct comparisons and 6 rejected inputs
+12 direct convolution tests passed; 36 corruptions rejected
+2305842979148922881 3958343 OK
+2305842798760296449 3958343 OK
+2305842644141473793 3958343 OK
+2305842343493763073 3958343 OK
+2305842163105136641 3958343 OK
+PASS all paths 48ca8d3daecf9a98b9af5e341d913b6c39253b2557dec7aad90c768be98ef6c8 Sun gap 9.357625586915222e-12
