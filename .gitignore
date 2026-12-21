@@ -1,0 +1,8 @@
+*.bin
+product.bin
+fresh.json
+__pycache__/
+*.pyc
+*.o
+/ntt
+/packed
