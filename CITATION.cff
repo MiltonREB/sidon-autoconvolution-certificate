@@ -1,0 +1,18 @@
+cff-version: 1.2.0
+message: "Please cite the archived Zenodo preprint and certificate."
+type: software
+title: "Sidon autoconvolution constant — exact computational certificate"
+authors:
+  - family-names: "Escobar Brunaud"
+    given-names: "Milton Roberto"
+    orcid: "https://orcid.org/0009-0005-5155-5035"
+repository-code: "https://github.com/MiltonREB/sidon-autoconvolution-certificate"
+references:
+  - type: generic
+    title: "An exact step-function bound for the Sidon autoconvolution constant"
+    authors:
+      - family-names: "Escobar Brunaud"
+        given-names: "Milton Roberto"
+    year: 2026
+    doi: "10.5281/zenodo.25468938"
+    url: "https://doi.org/10.5281/zenodo.25468938"
