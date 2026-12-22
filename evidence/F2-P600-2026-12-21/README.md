@@ -1,21 +1,28 @@
-# C1a — F2 further exact reoptimization (2026-12-21)
-Milton Roberto Escobar Brunaud, ORCID 0009-0005-5155-5035. AI assistance: OpenAI ChatGPT (numerical search, implementation, verification, and documentation).
+# F2-P600 verification-only certificate
 
-For a nonnegative piecewise-constant density on n equal cells in [-1/4,1/4], q(a)=2n max(a*a)/(sum a)^2. The exact rational quotient of this witness is below **1.502640213752672532**. Therefore C1a <= q(F2) < 1.502640213752672532.
+Author: Milton Roberto Escobar Brunaud ? ORCID: 0009-0005-5155-5035
 
-* n = 989586
-* Previous Fprime certificate: 1.502640214029528624
-* Approximate gain vs Fprime: 2.7685609165727522658136069423665422566988588515355240721127995795205222399543065E-10
-* Approximate gain vs archived Gebendorfer J: 3.7640699862074451059075878653295336643396162153702350299334713348433670106019800E-10
-* Exact rational: 13264751572070131625984804501825165224609408/8827629828262700123328549628516775770229521
+This verifier-only release certifies the fixed F2-P600 witness. It contains the witness, GMP exact-convolution verifier, five-prime NTT audit, exact certificate metadata, checksums, attribution, and license notices. Search/optimization programs, search logs, and the delta/intermediate candidate data are excluded.
 
-[Download F2.600](C1a_F2_P600_certificate.zip) · [Previous F′ certificate](../Fprime-2026-12-21/) · [Earlier Zenodo deposit](https://doi.org/10.5281/zenodo.25468938)
+## Certified quantities
 
-## Replay
+| Quantity | Value |
+| --- | --- |
+| Number of heights (n) | 989586 |
+| Sum (S) | 8913398255119329128133 |
+| Sum of squares (S2) | 444941040722318579237836307528038356353 |
+| Maximum convolution coefficient (M) | 60319549866626642168474109635962153376 |
+| First peak index (zero-based) | 922963 |
+| Exact quotient q | 13264751572070131625984804501825165224609408/8827629828262700123328549628516775770229521 |
+| Strict upper bound (18 decimals) | 1.502640213752672532 |
+| Witness SHA-256 | `08dbccdf0476701266918e9b053ca54a204bb205f2ae4deace4f42f9ea71eada` |
+| Previous Fprime upper bound | 1.502640214029528624 |
 
-Extract into a new directory (Linux little-endian x86-64, Python 3, GNU C++17, GMP development headers). Run `python3 verify.py`. This checks SHA-256, integer sums, GMP exact convolution, and every coefficient against five modular DIF/DIT NTTs. The product of the primes exceeds the Cauchy-Schwarz coefficient bound; the residue comparisons establish unique identification. No network access or NumPy/SciPy is required for replay.
+## Reproduce the verification
 
-Data: 64-bit unsigned little-endian nonnegative integer heights compressed with gzip; the signed 64-bit delta reconstructs this witness from Fprime. The numerical discovery used FFT surrogates with quadratic and fourth-power hinge losses and masked local or spectral preconditioners. A two-height correction was also tested. Logs distinguish the search residuals (not proofs) from the full exact verification. The selected candidate is P600.bin. Search scripts document the experiment and require the parent F input and corresponding exact convolution plus the preceding checkpoints if rerunning discovery; these are not required to check the standalone integer witness.
+Download [C1a_F2_P600_certificate.zip](C1a_F2_P600_certificate.zip), verify it with `sha256sum -c SHA256SUMS`, extract into a fresh directory, and run `python3 verify.py` on little-endian Linux x86-64 with Python 3, GNU C++17, and GMP development headers. Do not run Python with `-O`; the verifier uses assertions. It checks every packaged SHA-256 entry, the fixed witness hash, exact sums, GMP integer convolution and peak, the rational quotient, and five modular NTT comparisons. No search rerun is needed.
+
+AI assistance: OpenAI ChatGPT. External scientific review remains pending.
 
 ## Provenance, license and status
 
