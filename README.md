@@ -1,16 +1,33 @@
 # Sidon autoconvolution constant — exact computational certificate
 
-**Preprint:** *An exact step-function bound for the Sidon autoconvolution constant*  
+**Preprint:** *Independent Exact Verification and Improved Upper Bounds for the Sidon Autoconvolution Constant*  
 **Author:** Milton Roberto Escobar Brunaud (independent researcher, Chile)  
 **ORCID:** [0009-0005-5155-5035](https://orcid.org/0009-0005-5155-5035)  
-**Zenodo DOI:** [10.5281/zenodo.25468938](https://doi.org/10.5281/zenodo.25468938)  
-**Version:** 1.0 (2026-12-21)
+**Zenodo DOI (v2.0):** [10.5281/zenodo.25530891](https://doi.org/10.5281/zenodo.25530891)  
+**Concept DOI:** [10.5281/zenodo.25468935](https://doi.org/10.5281/zenodo.25468935)  
+**Version:** 2.0 (2026-12-22)
 
 [![Exact certificate](https://github.com/MiltonREB/sidon-autoconvolution-certificate/actions/workflows/verify.yml/badge.svg)](https://github.com/MiltonREB/sidon-autoconvolution-certificate/actions/workflows/verify.yml)
 
-## Follow-up certificates
+[![Zenodo v2 exact verification](https://github.com/MiltonREB/sidon-autoconvolution-certificate/actions/workflows/zenodo-v2-verification.yml/badge.svg)](https://github.com/MiltonREB/sidon-autoconvolution-certificate/actions/workflows/zenodo-v2-verification.yml)
 
-The best upper bound in this series is **C1a < 1.502640212694557420** (F8). These follow-ups are separate from the Zenodo preprint. Each folder contains the certificate, attribution and verification instructions. F5–F8 use numbered parts of the original ZIP files.
+## Published version 2.0
+
+**Best certified upper bound in this series: C1a < 1.502640212434909331 (F10).**
+
+| Construction | Strict upper bound |
+|---|---:|
+| J (Jonas J. Gebendorfer; reproduced baseline) | 1.502640214129079531 |
+| F9 | 1.502640212599018130 |
+| F10 | 1.502640212434909331 |
+
+[Published preprint and certificates](https://doi.org/10.5281/zenodo.25530891) · [Repository evidence](evidence/J-F9-F10-2026-12-22/) · [Successful public replay](https://github.com/MiltonREB/sidon-autoconvolution-certificate/actions/runs/51159962561).
+
+The 22 December 2026 replay downloaded all five published files, checked byte identity and SHA-256, and reproduced J, F9 and F10 using exact GMP arithmetic and five modular NTT checks per construction (62,914,560 residue positions including padding). F9 and F10 descend from Gebendorfer's F via Fprime and intermediate constructions, not directly from J. Credit for J remains with Gebendorfer. The original verification code is MIT; derived numerical data retain CC BY-NC-SA 4.0; the manuscript is CC BY 4.0. Third-party licenses remain applicable. External scientific review and full code provenance review remain pending. No claim of current world record or optimality is made.
+
+## Historical follow-up certificates
+
+The following historical certificates precede F9 and F10. Each folder contains the certificate, attribution and verification instructions. F5–F8 use numbered parts of the original ZIP files.
 
 | Certificate | Cells | Strict upper bound |
 |---|---:|---:|
@@ -66,6 +83,11 @@ The verifier certifies the final witness. It does not rerun the full optimizatio
 OpenAI ChatGPT and Codex assisted with search design, code, computation, verification and drafting.
 
 ## Citation
+
+Escobar Brunaud, M. R. (2026). *Independent Exact Verification and Improved Upper Bounds for the Sidon Autoconvolution Constant* (Version 2.0) [Preprint]. Zenodo. https://doi.org/10.5281/zenodo.25530891
+
+Historical version 1.0:
+
 
 Escobar Brunaud, M. R. (2026). *An exact step-function bound for the Sidon autoconvolution constant* (Version 1.0) [Preprint]. Zenodo. https://doi.org/10.5281/zenodo.25468938
 
