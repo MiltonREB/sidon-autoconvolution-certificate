@@ -6,15 +6,16 @@ authors:
   - family-names: "Escobar Brunaud"
     given-names: "Milton Roberto"
     orcid: "https://orcid.org/0009-0005-5155-5035"
-version: "1.0"
+version: "2.0"
+date-released: 2026-12-22
 repository-code: "https://github.com/MiltonREB/sidon-autoconvolution-certificate"
 preferred-citation:
   type: generic
-  title: "An exact step-function bound for the Sidon autoconvolution constant"
+  title: "Independent Exact Verification and Improved Upper Bounds for the Sidon Autoconvolution Constant"
   authors:
     - family-names: "Escobar Brunaud"
       given-names: "Milton Roberto"
       orcid: "https://orcid.org/0009-0005-5155-5035"
   year: 2026
-  doi: "10.5281/zenodo.25468938"
-  url: "https://doi.org/10.5281/zenodo.25468938"
+  doi: "10.5281/zenodo.25530891"
+  url: "https://doi.org/10.5281/zenodo.25530891"
