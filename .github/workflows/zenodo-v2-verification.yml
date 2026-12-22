@@ -1,0 +1,67 @@
+name: Zenodo v2 exact verification
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - '.github/workflows/zenodo-v2-verification.yml'
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install verification dependencies
+        run: sudo apt-get update && sudo apt-get install -y g++ libgmp-dev python3-numpy
+      - name: Download and verify published files
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p zenodo-v2
+          cd zenodo-v2
+          cat > SHA256SUMS <<'EOF'
+          28a893d27c57091bc8a3d623e31e32bd081dd2134b594458c3cca08c6054403a  F10_public_verification_RELEASE.zip
+          c4f94fcb35a9964dce39aabc45c78f9e635547a2f2b7fe16047420ca71ae6c0b  F9_public_verification_RELEASE.zip
+          46dc77d2e6382f0a96e8448c33953713e1133a57cfa19b42d65d865fc2bf5775  J_VAL_01_RELEASE.zip
+          e14ff61bb63dc36437f54195d7e03c2b377cadb765ce475ba088e9d8760ca505  C1a_joint_preprint.pdf
+          504f96e4430ac0c0d323ef925548b3a41faa1138dc4b7f60da31e1541b1e8f7c  C1a_joint_preprint.tex
+          EOF
+          while read -r hash file; do
+            curl --fail --location --retry 3 --max-time 300 "https://zenodo.org/records/25530891/files/$file?download=1" -o "$file"
+            cmp "$file" "../evidence/J-F9-F10-2026-12-22/$file"
+          done < SHA256SUMS
+          sha256sum -c SHA256SUMS
+      - name: Verify F9 and F10
+        shell: bash
+        run: |
+          set -euo pipefail
+          cd zenodo-v2
+          for label in F9 F10; do
+            unzip -q "${label}_public_verification_RELEASE.zip" -d "$label"
+            (cd "$label"; sha256sum -c SHA256SUMS; python3 verify.py)
+          done
+      - name: Reproduce J from pinned upstream inputs
+        shell: bash
+        run: |
+          set -euo pipefail
+          cd zenodo-v2
+          unzip -q J_VAL_01_RELEASE.zip -d J
+          cd J
+          sha256sum -c SHA256SUMS
+          for file in F.gz DF.gz b.txt; do
+            curl --fail --location --retry 3 --max-time 300 "https://raw.githubusercontent.com/RhudeJJJJ/optimizationproblems/5d9c36da9259e71feed76cdb396074e1308b7e78/AC1-J/data/$file" -o "$file"
+          done
+          cat <<'EOF' | sha256sum -c -
+          bf38d641e159b2edc32d5ea62860e080d0a34046565105911d888655bb562c70  F.gz
+          b95675ea32dde61d7439e9c5f0dcde0b1bee0f45bad34d6502dd918c58bbf9b7  DF.gz
+          8b6b871719752f5c0d5f4f170e5813126ada9fc5ab09dc4fd0ef5170bbf3b2b0  b.txt
+          EOF
+          /usr/bin/python3 reconstruct.py
+          g++ -O3 exact.cpp -lgmpxx -lgmp -o exact
+          g++ -O3 ntt_audit.cpp -o ntt_audit
+          ./exact G.bin G.conv
+          ./ntt_audit G.bin G.conv
+          /usr/bin/python3 compact.py
+      - name: Record successful verification
+        run: echo 'PASS - Zenodo v2 identity and exact J, F9, F10 replay' >> "$GITHUB_STEP_SUMMARY"
