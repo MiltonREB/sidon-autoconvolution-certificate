@@ -1,41 +1,37 @@
-[Previous certificate](../F6-2026-12-21/)
+# F7 verification-only certificate
 
-## Restore the original archive
+## Download the certificate
 
-Download all 3 numbered parts, SHA256SUMS and certificate.json into one folder or use a fresh clone. Run these commands from this folder on Linux.
+Download all 3 numbered parts and reassemble the archive in this directory:
 
-```bash
+```sh
 cat C1a_F7_certificate.zip.part[0-9][0-9] > C1a_F7_certificate.zip
-sha256sum -c SHA256SUMS
-unzip C1a_F7_certificate.zip -d replay
-python3 replay/verify.py
 ```
 
-# C1a, F7 | 21 December 2026
+Check the archive and certificate metadata with `sha256sum -c SHA256SUMS`. Then extract the archive into a fresh directory and run `python3 verify.py`.
 
-Milton Roberto Escobar Brunaud, Chile. AI assistance by OpenAI ChatGPT in search, arithmetic checks and documentation.
 
-The supplied nonnegative integer heights give C1a ≤ q < 1.502640212777824944. On n equal cells of width 1/(2n) in [-1/4,1/4], the integral is S/(2n). The convolution is linear between consecutive grid knots, where its values are the discrete convolution divided by 2n, including the two outer zeros. Thus q = 2n M/S². The JSON file gives the fraction, the first maximizing zero-based index and the upward decimal rounding.
+This is a verifier-only release for the fixed witness. It retains the witness, exact GMP verifier, independent five-prime NTT audit, exact certificate metadata, checksums, attribution, and license notices. Search and optimization programs, search logs, and intermediate candidate data are excluded.
+The fixed parent vector is included solely to check the exact reconstruction of the preceding certified witness; it is not a search program.
 
-## Verify offline
-Run `python3 verify.py` after extraction on little-endian Linux x86-64 with g++, GMP development headers and Python 3. The verifier checks the packed GMP square, direct peak sum, total and five modular convolutions including padding. Every coefficient is at most S2 by Cauchy-Schwarz, below the prime product. The data file is headerless gzip-compressed unsigned little-endian 64-bit heights. It also reconstructs F6 from PX and recomputes the earlier fraction via GMP. Internal verification only. External review is pending.
+## Certified quantities
 
-## Search
-The exact winner was S (pre-split candidate RX). The search starts with PX, the 989586 integer heights before F6 subdivision. Run A uses the previous spatial directions. B changes the stencil, threshold for freezing small heights and target schedule. At the transition from quadratic to fourth-power penalties the target is reduced using the measured RMS excess with a floor of 48 percent of the initial target (active for both runs). Both programs screen rows for speed. Logged residuals use PX as reference in units of 1e-12. Only the full GMP results are used to rank integer candidates. B retained the starting point. R refines A. T and U continue with respective targets 115 and 99. RX and UX search along the lines through PX and R or U respectively. S doubles the selected grid using opposite rounded offsets. The improvement in certificate.json compares the final rational value to the stored exact F6 value.
+| Quantity | Value |
+| --- | --- |
+| Number of heights (n) | 1979172 |
+| Sum (S) | 17826796510238658256118 |
+| Sum of squares (S2) | 889882088528577720670270506537209198332 |
+| Maximum convolution coefficient (M) | 120639099654987885624486070748727066968 |
+| First peak index (zero-based) | 719319 |
+| Exact quotient q | 119382764071180841783592672807949823292595248/79448668454364301108637763714893321221107481 |
+| Strict upper bound (18 decimals) | 1.502640212777824944 |
+| Witness SHA-256 | `7f063b989817eef17f43f5c9dda09066cb2a974769397faef5078db9527f1cd1` |
 
-| Candidate | Objective (approximate) |
-|---|---:|
-| parent | 1.5026402128521777272704 |
-| A | 1.5026402128028198054925 |
-| B | 1.5026402128521777272704 |
-| R | 1.5026402127779005497399 |
-| RX | 1.5026402127778992251827 |
-| T | 1.5026402127779005497399 |
-| U | 1.5026402127779005497399 |
-| UX | 1.5026402127778992251827 |
-| S | 1.5026402127778249433591 |
+## Reproduce the verification
 
-To explore again, run bash run.sh inside search/ with NumPy, GNU OpenMP, gzip and FFTW3 threads in addition to the verification requirements. Floating-point search can vary across runs. Verification uses the fixed witness and does not depend on reproducing the optimization.
+Extract this archive into a fresh directory and run `python3 verify.py` on little-endian Linux x86-64 with Python 3, GNU C++, and GMP development headers. Do not run Python with `-O`; the verifier uses assertions. It checks every packaged SHA-256 entry, the fixed witness hash, exact sums, the GMP integer convolution and peak, the rational quotient, and five modular NTT comparisons including padding.
+
+AI assistance: OpenAI ChatGPT. External scientific review remains pending.
 
 ## Attribution
 Derived from F6 via F5 and F4, descended from [F3](https://github.com/MiltonREB/sidon-autoconvolution-certificate/tree/374b7f2194dffed750fb455531fae9bd4dbb7479/evidence/F3-2026-12-21) via F2.600 and Fprime, based on [Jonas J. Gebendorfer's F](https://github.com/RhudeJJJJ/optimizationproblems/tree/5d9c36da9259e71feed76cdb396074e1308b7e78/AC1-J). Earlier sources include Shuang Sun, G. Du, L. S. Cumes and Mats Heming Julner with Escapement. Derived numerical data retain [CC BY-NC-SA 4.0](https://creativecommons.org/licenses/by-nc-sa/4.0/). No endorsement implied.

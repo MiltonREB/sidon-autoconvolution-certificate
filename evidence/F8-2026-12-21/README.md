@@ -1,47 +1,37 @@
-[Previous certificate](../F7-2026-12-21/)
+# F8 verification-only certificate
 
-## Restore the original archive
+## Download the certificate
 
-Download all 4 numbered parts, SHA256SUMS and certificate.json into one folder or use a fresh clone. Run these commands from this folder on Linux.
+Download all 4 numbered parts and reassemble the archive in this directory:
 
-```bash
+```sh
 cat C1a_F8_certificate.zip.part[0-9][0-9] > C1a_F8_certificate.zip
-sha256sum -c SHA256SUMS
-unzip C1a_F8_certificate.zip -d replay
-python3 replay/verify.py
 ```
 
-# C1a, F8 | 21 December 2026
+Check the archive and certificate metadata with `sha256sum -c SHA256SUMS`. Then extract the archive into a fresh directory and run `python3 verify.py`.
 
-Milton Roberto Escobar Brunaud, Chile. AI assistance by OpenAI ChatGPT in search, arithmetic checks and documentation.
 
-The supplied nonnegative integer heights give C1a ≤ q < 1.502640212694557420. On n equal cells of width 1/(2n) in [-1/4,1/4], the integral is S/(2n). The convolution is linear between consecutive grid knots, where its values are the discrete convolution divided by 2n, including the two outer zeros. Thus q = 2n M/S². The JSON file gives the fraction, the first maximizing zero-based index and the upward decimal rounding.
+This is a verifier-only release for the fixed witness. It retains the witness, exact GMP verifier, independent five-prime NTT audit, exact certificate metadata, checksums, attribution, and license notices. Search and optimization programs, search logs, and intermediate candidate data are excluded.
+The fixed parent vector is included solely to check the exact reconstruction of the preceding certified witness; it is not a search program.
 
-## Verify offline
-Run `python3 verify.py` after extraction on little-endian Linux x86-64 with g++, GMP development headers and Python 3. The verifier checks the packed GMP square, direct peak sum, total and five modular convolutions including padding. Every coefficient is at most S2 by Cauchy-Schwarz, below the prime product. The data file is headerless gzip-compressed unsigned little-endian 64-bit heights. It also reconstructs F7 from RX and recomputes the earlier fraction via GMP. Internal verification only. External review is pending.
+## Certified quantities
 
-## Search
-The exact winner was S (pre-split candidate FX). The starting vector RX is the 989586-cell vector before F7 subdivision. Search uses an approximate FFT and a screen of 575453 rows. The logs report changes relative to RX in units of 1e-12. Penalties switch from quadratic to fourth power for the excess above a moving threshold. Neither the FFT nor the screen is used to certify the bound.
+| Quantity | Value |
+| --- | --- |
+| Number of heights (n) | 1979172 |
+| Sum (S) | 17826796510238658255318 |
+| Sum of squares (S2) | 889882096061952408944220286253424126860 |
+| Maximum convolution coefficient (M) | 120639099648302772917559458678083007628 |
+| First peak index (zero-based) | 1846381 |
+| Exact quotient q | 4421583854243161031125777573163313006909704/2942543276087566707463223892992513256252603 |
+| Strict upper bound (18 decimals) | 1.502640212694557420 |
+| Witness SHA-256 | `808c92362475366a969677ebdcbf0b6b4ab661b5dd13f35b7fba6388802d6299` |
 
-* J starts by extrapolating the change from F6 (PX) to F7 (RX). The initial trial has one negative height. The direction is scaled back to feasibility before further refinement and checked again after refinement.
-* K starts from RX. It multiplies the weight for each screened row by 1 + 1.5/(1+g), where g is the deficit from the maximum in units of 1e-12. An attempted refinement with the original weights stopped at the first step and retained K. The trajectories have different budgets and cannot isolate a causal effect of weighting.
-* mix uses a one-dimensional approximate search between J and K. The mixture selected K and the P pass retained it. F uses a higher limit on the line-search step parameter with a target of 84, starting at K. The suffix X denotes a separate line search from RX through the best initial candidate or F. All scores in the table are recomputed after rounding to nonnegative integers. The last step S uses symmetric rounded offsets to double the cell count.
+## Reproduce the verification
 
-The columns of logs/counts.log are candidate, cell count, multiplicity of the maximum and counts within strict normalized gaps of 1e-12 and 1e-6 respectively.
+Extract this archive into a fresh directory and run `python3 verify.py` on little-endian Linux x86-64 with Python 3, GNU C++, and GMP development headers. Do not run Python with `-O`; the verifier uses assertions. It checks every packaged SHA-256 entry, the fixed witness hash, exact sums, the GMP integer convolution and peak, the rational quotient, and five modular NTT comparisons including padding.
 
-| Candidate | Objective (approximate) |
-|---|---:|
-| parent | 1.5026402127778992251827 |
-| J | 1.5026402127398494246734 |
-| K | 1.5026402127135190874747 |
-| mix | 1.5026402127135190874747 |
-| P | 1.5026402127135190874747 |
-| KX | 1.5026402127120407171125 |
-| F | 1.5026402126946044246738 |
-| FX | 1.5026402126945964463132 |
-| S | 1.5026402126945574190421 |
-
-To explore again, run bash run.sh inside search/ with NumPy, GNU OpenMP, gzip and FFTW3 threads in addition to the verification requirements. Floating-point search can vary across runs. Verification uses the fixed witness and does not depend on reproducing the optimization.
+AI assistance: OpenAI ChatGPT. External scientific review remains pending.
 
 ## Attribution
 Derived from F7 via F6, F5 and F4, descended from [F3](https://github.com/MiltonREB/sidon-autoconvolution-certificate/tree/374b7f2194dffed750fb455531fae9bd4dbb7479/evidence/F3-2026-12-21) via F2.600 and Fprime, based on [Jonas J. Gebendorfer's F](https://github.com/RhudeJJJJ/optimizationproblems/tree/5d9c36da9259e71feed76cdb396074e1308b7e78/AC1-J). Earlier sources include Shuang Sun, G. Du, L. S. Cumes and Mats Heming Julner with Escapement. Derived numerical data retain [CC BY-NC-SA 4.0](https://creativecommons.org/licenses/by-nc-sa/4.0/). No endorsement implied.
