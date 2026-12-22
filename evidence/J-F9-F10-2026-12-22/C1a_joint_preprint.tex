@@ -1,0 +1,63 @@
+\documentclass[11pt]{article}
+\usepackage[margin=1in]{geometry}
+\usepackage{amsmath,amssymb,booktabs}
+\usepackage{xurl}
+\usepackage{hyperref}
+\setlength{\emergencystretch}{3em}
+\title{Independent Exact Verification and Improved Upper Bounds for the Sidon Autoconvolution Constant}
+\author{Milton Roberto Escobar Brunaud\\Independent researcher, Chile\\\small ORCID: 0009-0005-5155-5035}
+\date{22 December 2026 --- revised release candidate}
+\begin{document}\maketitle
+\begin{abstract}
+We reproduce the exact objective of Jonas J. Gebendorfer's construction J and give two improved finite step-function constructions, F9 and F10. Exact integer convolution and five modular cross-checks establish $C_{1a}<1.502640212434909331$. Verification of the fixed witnesses does not require the discovery procedure. External scientific review remains pending.
+\end{abstract}
+\section{Mathematical framework}
+Let $C_{1a}$ be the infimum of $\|f*f\|_\infty$ over nonnegative integrable functions supported on $[-1/4,1/4]$ with integral one. For nonnegative integer heights $a_0,\ldots,a_{n-1}$ let $S=\sum_i a_i>0$, $c_k=\sum_{i+j=k}a_i a_j$ (zero outside its range), and $M=\max_k c_k$. Define $f$ on successive cells of width $h=1/(2n)$ to have height $a_i/(hS)$. Then $\int f=1$. The convolution of two cell indicators is triangular, with height $h$ at its center. Hence $f*f$ is piecewise linear with interior knot values $c_k/(hS^2)$ and zero outer endpoints. Its maximum occurs at a knot, giving
+\[ C_{1a}\leq q(a)=\frac{2nM}{S^2}. \]
+\section{Independent computational reproduction of J}
+We used the original F, DF and b data from the pinned AC1-J snapshot [1]. Let $G_{2i}=F_i+DF_i$ and $G_{2i+1}=F_i-DF_i$, with $N=1,979,172$ entries, and let $m=4096$. The J heights are $a_{mi+r}=G_i b_r$. They are nonnegative and have length $Nm=8,106,688,512$. Writing $u=G*G$ and $v=b*b$, the exact convolution at index $mk+r$ is
+\[ c_{mk+r}=u_k v_r+u_{k-1}v_{m+r},\qquad 0\le r<m, \]
+where out-of-range coefficients vanish. Thus the maximum can be evaluated without expanding J. For each phase, both weights are nonnegative; a coordinatewise dominated adjacent pair of $u$ cannot improve the maximum. The replay retains 23 nondominated pairs after exact pruning: pairs with both coordinates below the largest adjacent minimum are dominated by a pair attaining that minimum. The remaining pairs are sorted and filtered by coordinatewise dominance. Direct integer convolution of $b$ and the retained pairs gives the exact maximum. The normalization is $S=(\sum G_i)(\sum b_r)$.
+
+The recorded rational objective agrees exactly with the archived J result. The J-VAL-01 archive records the full fraction, input hashes, source commit and execution logs. This is an independent computational replay by the present author with AI assistance, not an external peer review. The upstream check.py was not executed in this campaign.
+\section{Improved constructions}
+F9 and F10 are fixed nonnegative integer witnesses, each with 1,979,172 heights. They descend from Gebendorfer's F via Fprime and intermediate constructions, rather than directly from J. Their exact certificate quantities are:
+\begin{center}\small
+\begin{tabular}{ll}\toprule Quantity & F9\\\midrule
+$S$ & 17826796510238658255792\\
+$\sum a_i^2$ & 889882112634190910665774428209914161384\\
+$M$ & 120639099640632424583600571852413618174\\
+First peak index (zero-based)&719701\\\bottomrule\end{tabular}
+
+\medskip
+\begin{tabular}{ll}\toprule Quantity & F10\\\midrule
+$S$ & 17826796510238658255284\\
+$\sum a_i^2$ & 889882154894626042584617616831193715908\\
+$M$ & 120639099627456990063020881560007553135\\
+First peak index (zero-based)&787930\\\bottomrule\end{tabular}
+\end{center}
+The reduced rational objectives are
+\[q(F9)=\frac{16833441068383372604905098067843003772467}{11202575924191243810734911997141063159248},\]
+\[q(F10)=\frac{59691382021968326484252291049720817238326055}{39724334227182150550601994785061900364240082}.\]
+\begin{center}\begin{tabular}{lr}\toprule Construction & Strict upper bound (18 decimal places)\\\midrule J & 1.502640214129079531\\ F9 & 1.502640212599018130\\ F10 & 1.502640212434909331\\\bottomrule\end{tabular}\end{center}
+These are improvements over the archived J construction, not a claim of optimality or of a current world record.
+\section{Exact arithmetic certification}
+By Cauchy--Schwarz, $c_k\leq\sum_i a_i^2$. Packing the heights into $A=\sum_i a_i 2^{192i}$ gives the convolution coefficients as base-$2^{192}$ digits of $A^2$ because the coefficient bound is below the radix. GMP computes the square. The verifier checks the coefficient sum $S^2$ and directly recomputes the maximizing coefficient. A separate modular implementation compares every coefficient and the zero padding using transforms of length $2^{22}$ and primes
+\[2130706433,\ 2113929217,\ 2088763393,\ 2025848833,\ 2013265921.\]
+Their product exceeds the coefficient bounds, ensuring uniqueness by the Chinese remainder theorem. The same procedure verifies $G*G$ for J; the compact reconstruction then uses exact integer arithmetic. Recorded replays of all three constructions passed all five modular comparisons, covering 62,914,560 residue positions including padding, with no discrepancies. These counts refer to modular positions, not distinct J coefficients.
+\section{Reproducibility and attribution}
+The companion F9 and F10 archives contain the compressed unsigned 64-bit little-endian witnesses, certificates, checksum manifests, verification sources and replay logs. Extract separately and run \texttt{python3 verify.py} on little-endian Linux x86-64 with GNU C++ and GMP development headers. Do not disable Python assertions. For J, follow the J-VAL-01 README using the three original input files from [1]; NumPy is also required. The original inputs are not redistributed in that archive.
+
+The discovery procedure is not part of these verification packages. We acknowledge Jonas J. Gebendorfer and earlier contributors Shuang Sun, G. Du, L. S. Cumes and Mats Heming Julner with Escapement, as listed in the source certificates. The upstream AC1-J documentation [1] identifies Y as the parent of B, and B as the parent of F; F leads to G and J. It also credits Sun [5], whose source notice [6] documents the earlier Du and Cumes/Julner constructions. Derived numerical data retain CC BY-NC-SA 4.0. The author authorizes MIT only for original verification code; third-party code retains its applicable license. Code provenance review remains pending. OpenAI ChatGPT assisted with numerical discovery, implementation, arithmetic verification and documentation. No endorsement is implied.
+\section{Conclusion}
+The exact fixed-witness certificates establish the stated upper bounds independently of the heuristic search. Reproduction of J supplies a checked comparison baseline. The result does not establish a matching lower bound or optimality.
+\section*{References and resources}
+\begin{enumerate}
+\item J. J. Gebendorfer, AC1-J source snapshot, commit \texttt{5d9c36d}. \url{https://github.com/RhudeJJJJ/optimizationproblems/tree/5d9c36da9259e71feed76cdb396074e1308b7e78/AC1-J}.
+\item M. R. Escobar Brunaud, prior certificate and preprint. \url{https://doi.org/10.5281/zenodo.25468938}.
+\item Optimization Problems, constant 1a. \url{https://teorth.github.io/optimizationproblems/constants/1a.html}.
+\item Author's evidence repository. \url{https://github.com/MiltonREB/sidon-autoconvolution-certificate}.
+\item S. Sun, bound-1a, pinned revision. \url{https://github.com/DeepLSUN/optimization-certificates/tree/0c6a2ea7660f6ee9ac14b7d307ee82e5d9c22db1/bound-1a}.
+\item Upstream source and attribution notice. \url{https://github.com/RhudeJJJJ/optimizationproblems/blob/5d9c36da9259e71feed76cdb396074e1308b7e78/AC1-J/data/Sun-notice.md}.
+\end{enumerate}
+\end{document}
