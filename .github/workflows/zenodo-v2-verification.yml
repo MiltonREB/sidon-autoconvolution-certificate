@@ -28,7 +28,11 @@ jobs:
           504f96e4430ac0c0d323ef925548b3a41faa1138dc4b7f60da31e1541b1e8f7c  C1a_joint_preprint.tex
           EOF
           while read -r hash file; do
-            curl --fail --location --retry 3 --max-time 300 "https://zenodo.org/records/25530891/files/$file?download=1" -o "$file"
+            remote="$file"
+            if [[ "$file" == C1a_joint_preprint.tex ]]; then
+              remote="C1a_joint_preprint%20.tex"
+            fi
+            curl --fail --location --retry 3 --max-time 300 "https://zenodo.org/records/25530891/files/$remote?download=1" -o "$file"
             cmp "$file" "../evidence/J-F9-F10-2026-12-22/$file"
           done < SHA256SUMS
           sha256sum -c SHA256SUMS
