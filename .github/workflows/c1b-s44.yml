@@ -1,0 +1,91 @@
+name: C1b S44 focused scales
+on:
+  workflow_dispatch:
+  push:
+    paths: ['.github/workflows/c1b-s44.yml']
+permissions:
+  contents: read
+  actions: read
+jobs:
+  pilot:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: pip install numpy scipy gmpy2
+      - run: python experiments/c1b/S40_search.py
+      - uses: actions/download-artifact@v4
+        with:
+          name: c1b-s43-evidence
+          run-id: 51245370181
+          github-token: ${{ github.token }}
+          path: campaign
+      - run: |
+          PYTHONPATH=experiments/c1b python -u - <<'PY'
+          import numpy as np,gmpy2 as g,lzma,json,hashlib,heapq
+          from pathlib import Path
+          from S40_search import optimize_pair
+          from S40_intervals import intervals
+          D=1<<128
+          root=Path('campaign/latest');out=Path('out');out.mkdir()
+          raw=lzma.decompress((root/'witness.xz').read_bytes())
+          meta=json.loads((root/'certificate.json').read_text())
+          assert hashlib.sha256(raw).hexdigest()==meta['raw_sha256']
+          H=[int.from_bytes(raw[i:i+17],'little') for i in range(0,len(raw),17)]
+          n=len(H)
+          assert n==438272 and 2*sum(H)==n*D and min(H)>=0 and max(H)<=D
+          def evaluate(a):
+              x=g.mpz.from_bytes(b''.join(v.to_bytes(35,'little') for v in a),'little')
+              y=g.mpz.from_bytes(b''.join((D-v).to_bytes(35,'little') for v in reversed(a)),'little')
+              p=(x*y).to_bytes((2*n-1)*35,'little')
+              return p,[int.from_bytes(p[i:i+35],'little') for i in range(0,len(p),35)]
+          p,C=evaluate(H);M=max(C)
+          assert M==int(meta['M']) and p==(root/'profile.u280le').read_bytes()
+          from scipy.optimize import linprog
+          from S42_sparse import screen
+          rng=np.random.default_rng(44);initial=M
+          for cycle in range(60):
+              rows=heapq.nlargest(450,enumerate(C),key=lambda x:x[1])
+              f=np.array([v/D for v in H]);ids=rng.choice(n,(2048,4096)[cycle%2],replace=False)
+              step=D>>((44,48,44,52)[cycle%4])
+              A=[]
+              for k,c in rows:
+                  s=n-1-k;j=ids+s;l=ids-s
+                  A.append(np.where((j>=0)&(j<n),1-f[np.clip(j,0,n-1)],0)-np.where((l>=0)&(l<n),f[np.clip(l,0,n-1)],0))
+              A=np.column_stack((np.array(A),np.ones(len(rows))))
+              rhs=np.array([(M-c)/(D*step) for k,c in rows])
+              bounds=[(-min(1,H[i]/step),min(1,(D-H[i])/step)) for i in ids]+[(0,None)]
+              res=linprog(np.r_[np.zeros(len(ids)),-1.],A_ub=A,b_ub=rhs,A_eq=[np.r_[np.ones(len(ids)),0]],b_eq=[0],bounds=bounds,method='highs',options={'time_limit':180})
+              print('LP',cycle,res.message,flush=True)
+              if not res.success:continue
+              for div in (2,4,8,16,32,64):
+                  d={int(i):max(-H[i],min(D-H[i],int(float(v)*step/div))) for i,v in zip(ids,res.x)}
+                  rem=-sum(d.values())
+                  for i in d:
+                      t=max(-H[i]-d[i],min(D-H[i]-d[i],rem));d[i]+=t;rem-=t
+                      if not rem:break
+                  d={i:v for i,v in d.items() if v}
+                  if rem or not screen(H,D,d,rows,M-1):continue
+                  J=H.copy()
+                  for i,v in d.items():J[i]+=v
+                  q,c=evaluate(J);m=max(c)
+                  print('EXACT',cycle,div,M-m,flush=True)
+                  if m>=M:continue
+                  H,C,M=J,c,m
+                  raw2=b''.join(v.to_bytes(17,'little') for v in H)
+                  dest=out/'latest';dest.mkdir(exist_ok=True)
+                  with (out/'history.jsonl').open('a') as log:log.write(json.dumps(dict(cycle=cycle,M=str(M),changed=len(d),delta=d))+'\n')
+                  (dest/'witness.xz').write_bytes(lzma.compress(raw2))
+                  (dest/'profile.u280le').write_bytes(q)
+                  (dest/'certificate.json').write_text(json.dumps(dict(N=n,D=str(D),M=str(M),raw_sha256=hashlib.sha256(raw2).hexdigest(),changed=len(d))))
+                  break
+          (out/'report.json').write_text(json.dumps(dict(initial=str(initial),M=str(M),gain=str(initial-M))))
+          PY
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: c1b-s44-evidence
+          path: out/
