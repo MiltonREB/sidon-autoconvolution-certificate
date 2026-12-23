@@ -1,0 +1,24 @@
+name: C1b public baseline replay
+on:
+  push:
+    paths:
+      - '.github/workflows/c1b-baseline-replay.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  replay:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Retrieve pinned public Samar certificate
+        run: |
+          git clone https://github.com/jsamar/erdos36-1b-ub-d128.git samar
+          cd samar
+          git checkout bf3880b9678ba321c233e02f11077ca80e9a3d1f
+          echo '753d7c6fb6cac5298ee8b2de5706de748da1c5fad63faacbb7817b4c00975632  witness_c1b_n219136_d128.17ble.xz' | sha256sum -c -
+          echo 'd103a1d490109bc79aa91a1fb6fce710ea07304f0ac78b6e3781453db7c886c4  verify_d128_stdlib.py' | sha256sum -c -
+      - name: Exact upstream replay
+        run: |
+          cd samar
+          python3 verify_d128_stdlib.py cert_meta_n219136_d128.json
