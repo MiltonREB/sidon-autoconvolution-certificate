@@ -1,0 +1,24 @@
+name: C1b S58 native discovery
+on:
+  push:
+    paths:
+      - '.github/workflows/c1b-s58-discovery.yml'
+permissions:
+  contents: read
+jobs:
+  inspect:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          repository: MiltonREB/prdu-ntt-ci
+          ref: 7a76f3122c6fd054276ef4745d213a97186a0c6a
+          persist-credentials: false
+      - name: Inspect pinned public source
+        run: |
+          git rev-parse HEAD
+          git ls-files
+          find . -type f \( -name '*.h' -o -name '*.hpp' -o -name 'CMakeLists.txt' -o -name '*.zip' -o -name '*.tar.gz' \) -not -path './.git/*' -print
+          git grep -n -E 'convol|workspace|modulus' -- '*.h' '*.hpp' 'CMakeLists.txt' | head -200 || true
+          for f in .github/workflows/*.yml; do echo "$f"; sed -n '1,180p' "$f"; done
