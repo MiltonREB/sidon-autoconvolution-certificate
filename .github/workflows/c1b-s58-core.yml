@@ -1,0 +1,28 @@
+name: C1b S58 frozen core
+on:
+  push:
+    paths:
+      - '.github/workflows/c1b-s58-core.yml'
+permissions:
+  contents: read
+jobs:
+  core:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          repository: MiltonREB/prdu-ntt-ci
+          ref: 7a76f3122c6fd054276ef4745d213a97186a0c6a
+          persist-credentials: false
+      - name: Verify and inspect frozen kernels
+        run: |
+          echo '18536f1845058ae29b356fbc6392f6ef08e9ab4c200ea885d121aaf78f40dbc4  archive/prdu-ntt-n094-history.bundle' | sha256sum -c -
+          git clone archive/prdu-ntt-n094-history.bundle /tmp/frozen
+          git -C /tmp/frozen checkout 02f54e6bb4aa5805b11120a7052f0130fc25af27
+          for f in /tmp/frozen/experimental/{n089,n0921,n093}.cpp; do
+            echo "CORE $f"
+            grep -nE 'mod|MOD|root|ROOT|ntt\(|NTT\(|extern "C"|template' "$f" | head -160 || true
+          done
+      - name: Compile original SDK and run native tests
+        run: python3 sdk/build.py --source /tmp/frozen --destination /tmp/native
