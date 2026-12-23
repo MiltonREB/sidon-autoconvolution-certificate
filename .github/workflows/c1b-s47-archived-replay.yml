@@ -1,0 +1,16 @@
+name: C1b S47 archived replay
+on:
+  workflow_dispatch:
+  push:
+    paths: ['.github/workflows/c1b-s47-archived-replay.yml']
+permissions:
+  contents: read
+jobs:
+  replay:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          cd evidence/C1b-S47
+          sha256sum -c SHA256SUMS
+          python3 verify_decimal.py
