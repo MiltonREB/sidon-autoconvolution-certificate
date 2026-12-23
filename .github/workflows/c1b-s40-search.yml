@@ -1,0 +1,81 @@
+name: C1b S40 search
+on:
+  workflow_dispatch:
+  push:
+    paths: ['.github/workflows/c1b-s40-search.yml']
+permissions:
+  contents: read
+  actions: read
+jobs:
+  pilot:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: pip install numpy gmpy2
+      - run: python experiments/c1b/S40_search.py
+      - uses: actions/download-artifact@v4
+        with:
+          name: c1b-s36-evidence
+          run-id: 51229101904
+          github-token: ${{ github.token }}
+          path: campaign
+      - run: |
+          PYTHONPATH=experiments/c1b python -u - <<'PY'
+          import numpy as np,gmpy2 as g,lzma,json,hashlib,heapq
+          from pathlib import Path
+          from S40_search import optimize_pair
+          from S40_intervals import intervals
+          D=1<<128
+          root=Path('campaign');out=Path('out');out.mkdir()
+          raw=lzma.decompress((root/'samar_s36.xz').read_bytes())
+          meta=json.loads((root/'samar_s36.json').read_text())
+          assert hashlib.sha256(raw).hexdigest()==meta['raw_sha256']
+          H=[int.from_bytes(raw[i:i+17],'little') for i in range(0,len(raw),17)]
+          n=len(H)
+          assert n==438272 and 2*sum(H)==n*D and min(H)>=0 and max(H)<=D
+          def evaluate(a):
+              x=g.mpz.from_bytes(b''.join(v.to_bytes(35,'little') for v in a),'little')
+              y=g.mpz.from_bytes(b''.join((D-v).to_bytes(35,'little') for v in reversed(a)),'little')
+              p=(x*y).to_bytes((2*n-1)*35,'little')
+              return p,[int.from_bytes(p[i:i+35],'little') for i in range(0,len(p),35)]
+          p,C=evaluate(H);M=max(C)
+          assert M==int(meta['M']) and p==(root/'samar_s36_profile.u280le').read_bytes()
+          rows=heapq.nlargest(64,enumerate(C),key=lambda x:x[1])
+          f=np.array([v/D for v in H]);idx=np.arange(n);score=np.zeros(n)
+          for k,c in rows[:16]:
+              s=n-1-k;j=idx+s;l=idx-s
+              score+=np.where((j>=0)&(j<n),1-f[np.clip(j,0,n-1)],0)-np.where((l>=0)&(l<n),f[np.clip(l,0,n-1)],0)
+          receivers=[int(i) for i in np.argsort(score) if H[i]<D][:64]
+          donors=[int(i) for i in np.argsort(-score) if H[i]>0][:64]
+          feasible=0;best=M;tested=0
+          for a in receivers:
+              for b in donors:
+                  if a==b:continue
+                  tested+=1
+                  if not intervals(H,D,a,b,rows,M-1):continue
+                  feasible+=1
+                  opt=optimize_pair(H,D,a,b,rows,M)
+                  for l,r in opt[1][:2]:
+                      for d in set((l,r,(l+r)//2)):
+                          J=H.copy();J[a]+=d;J[b]-=d
+                          q,c=evaluate(J);m=max(c)
+                          if m<best:
+                              best=m;raw2=b''.join(v.to_bytes(17,'little') for v in J)
+                              (out/'witness.xz').write_bytes(lzma.compress(raw2))
+                              (out/'profile.u280le').write_bytes(q)
+                              (out/'certificate.json').write_text(json.dumps(dict(N=n,D=str(D),M=str(m),raw_sha256=hashlib.sha256(raw2).hexdigest(),p=a,q=b,delta=str(d))))
+                              print('WIN',M-best,flush=True)
+                  if feasible>=20:break
+              if feasible>=20:break
+          report=dict(tested=tested,feasible=feasible,gain=str(M-best))
+          print(report);(out/'report.json').write_text(json.dumps(report))
+          PY
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: c1b-s40-pilot
+          path: out/
