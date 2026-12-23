@@ -1,0 +1,22 @@
+name: C1b S58 kernel API
+on:
+  push:
+    paths:
+      - '.github/workflows/c1b-s58-kernel-api.yml'
+permissions:
+  contents: read
+jobs:
+  contract:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          repository: MiltonREB/prdu-ntt-ci
+          ref: 7a76f3122c6fd054276ef4745d213a97186a0c6a
+          persist-credentials: false
+      - run: |
+          echo '18536f1845058ae29b356fbc6392f6ef08e9ab4c200ea885d121aaf78f40dbc4  archive/prdu-ntt-n094-history.bundle' | sha256sum -c -
+          git clone archive/prdu-ntt-n094-history.bundle /tmp/frozen
+          git -C /tmp/frozen checkout 02f54e6bb4aa5805b11120a7052f0130fc25af27
+          nl -ba /tmp/frozen/experimental/n093.cpp
