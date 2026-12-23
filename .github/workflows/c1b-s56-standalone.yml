@@ -1,0 +1,13 @@
+name: C1b S56 standalone replay
+on:
+  push:
+    paths:
+      - '.github/workflows/c1b-s56-standalone.yml'
+permissions:
+  contents: read
+jobs:
+  replay:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: python3 evidence/C1b-S56/verify_decimal.py
