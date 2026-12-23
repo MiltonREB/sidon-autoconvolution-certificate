@@ -1,0 +1,16 @@
+name: C1b S42 controls
+on:
+  workflow_dispatch:
+  push:
+    paths: ['.github/workflows/c1b-s42-controls.yml']
+permissions:
+  contents: read
+jobs:
+  controls:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python experiments/c1b/S42_sparse.py
