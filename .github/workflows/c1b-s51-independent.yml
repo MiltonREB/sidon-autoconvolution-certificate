@@ -1,0 +1,53 @@
+name: C1b S51 independent replay
+on:
+  workflow_dispatch:
+  push:
+    paths: ['.github/workflows/c1b-s51-independent.yml']
+permissions:
+  contents: read
+  actions: read
+jobs:
+  replay:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: c1b-s51-evidence
+          run-id: 51265294129
+          github-token: ${{ github.token }}
+          path: campaign
+      - run: |
+          python3 -u - <<'PY'
+          import decimal as d, lzma, hashlib, json, time
+          from pathlib import Path
+          root=Path('campaign/latest')
+          raw=lzma.decompress((root/'witness.xz').read_bytes())
+          meta=json.loads((root/'certificate.json').read_text())
+          assert hashlib.sha256(raw).hexdigest()==meta['raw_sha256']
+          H=[int.from_bytes(raw[i:i+17],'little') for i in range(0,len(raw),17)]
+          N=len(H);D=1<<128;w=85
+          assert N==438272 and 2*sum(H)==N*D and min(H)>=0 and max(H)<=D
+          assert 10**w>N*D*D//2
+          d.getcontext().prec=2*N*w+10
+          d.getcontext().Emax=2*N*w+10
+          d.getcontext().Emin=-(2*N*w+10)
+          d.getcontext().traps[d.Inexact]=True
+          d.getcontext().traps[d.Rounded]=True
+          t=time.monotonic()
+          x=d.Decimal(''.join(str(v).zfill(w) for v in reversed(H)))
+          y=d.Decimal(''.join(str(D-v).zfill(w) for v in H))
+          z=format(x*y,'f').zfill((2*N-1)*w)
+          p=(root/'profile.u280le').read_bytes()
+          assert len(p)==(2*N-1)*35
+          M=0;peak=0
+          for k in range(2*N-1):
+              end=len(z)-k*w
+              c=int(z[end-w:end])
+              assert c==int.from_bytes(p[k*35:(k+1)*35],'little'),k
+              if c>M:M=c;peak=k
+          assert M==int(meta['M'])==9663892601499328778389191736825850851561134754188144981628649158182765333394149643
+          s=(2*M*10**36+N*D*D-1)//(N*D*D)
+          print('PASS',2*N-1,'exact coefficients', 'M',M,'peak',peak,'upper36',s,'seconds',time.monotonic()-t)
+          print('raw_sha256',hashlib.sha256(raw).hexdigest())
+          PY
