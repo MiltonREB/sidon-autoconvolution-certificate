@@ -1,0 +1,65 @@
+name: C1b S58 adapter controls
+on:
+  push:
+    paths:
+      - '.github/workflows/c1b-s58-adapter.yml'
+permissions:
+  contents: read
+jobs:
+  controls:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          repository: MiltonREB/prdu-ntt-ci
+          ref: 7a76f3122c6fd054276ef4745d213a97186a0c6a
+          persist-credentials: false
+      - run: |
+          echo '18536f1845058ae29b356fbc6392f6ef08e9ab4c200ea885d121aaf78f40dbc4  archive/prdu-ntt-n094-history.bundle' | sha256sum -c -
+          git clone archive/prdu-ntt-n094-history.bundle /tmp/frozen
+          git -C /tmp/frozen checkout 02f54e6bb4aa5805b11120a7052f0130fc25af27
+          grep -nE 'constexpr.*(P|G)|static.*(P|G)' /tmp/frozen/prdu_ntt/overlap_ntt.cpp
+          cat >/tmp/frozen/experimental/c1b_control.cpp <<'CPP'
+          #include "n093.cpp"
+          #include <random>
+          #include <iostream>
+          int main(){
+            std::mt19937 rng(58);
+            uint64_t checks=0;
+            for(size_t n=2;n<=1024;n*=2){
+              Plan plan(n,1);
+              for(int t=0;t<30;t++){
+                std::vector<uint32_t>a(n),b(n),c(n);
+                for(size_t i=0;i<n/2;i++){a[i]=rng()%P;b[i]=rng()%P;}
+                for(size_t i=0;i<n/2;i++)for(size_t j=0;j<n/2;j++)
+                  c[i+j]=(c[i+j]+uint64_t(a[i])*b[j])%P;
+                plan.dif(a,1);plan.dif(b,1);
+                for(size_t i=0;i<n;i++)a[i]=mul(a[i],b[i]);
+                plan.dit(a,1);
+                std::reverse(a.begin()+1,a.end());
+                for(size_t i=0;i<n;i++){
+                  if(mul(a[i],plan.inv_n)!=c[i]){std::cerr<<"FAIL "<<P<<" "<<n<<" "<<i<<"\n";return 1;}
+                  checks++;
+                }
+              }
+            }
+            std::cout<<"PASS "<<P<<" SIMD "<<supports()<<" checks "<<checks<<"\n";
+          }
+          CPP
+          cd /tmp/frozen
+          cp prdu_ntt/overlap_ntt.cpp /tmp/original.cpp
+          for pair in 1012924417:5 1004535809:3 998244353:3 985661441:3 975175681:11 962592769:7 950009857:5 943718401:7 935329793:3 924844033:5; do
+            PVAL=${pair%:*} GVAL=${pair#*:} python3 - <<'PY'
+          import os,re,pathlib
+          s=pathlib.Path('/tmp/original.cpp').read_text()
+          for name,key in [('P','PVAL'),('G','GVAL')]:
+              s,n=re.subn(r'(\b'+name+r'\s*=\s*)[0-9]+(?:[uUlL]*)',lambda m:m[1]+os.environ[key]+'u',s,count=1)
+              assert n==1,name
+          pathlib.Path('prdu_ntt/overlap_ntt.cpp').write_text(s)
+          PY
+            g++ -std=c++17 -O3 -fopenmp experimental/c1b_control.cpp -o /tmp/control
+            /tmp/control
+            g++ -std=c++17 -O3 -fopenmp -DPRDU_N093_FORCE_SCALAR experimental/c1b_control.cpp -o /tmp/control
+            /tmp/control
+          done
