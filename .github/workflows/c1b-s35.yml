@@ -1,0 +1,85 @@
+name: C1b S35
+on:
+  workflow_dispatch:
+  push:
+    paths: ['.github/workflows/c1b-s35.yml']
+permissions:
+  contents: read
+  actions: read
+jobs:
+  search:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: c1b-s33-evidence
+          run-id: 51224982824
+          github-token: ${{ github.token }}
+          path: parent
+      - uses: actions/download-artifact@v4
+        with:
+          name: c1b-s34-evidence
+          run-id: 51226491330
+          github-token: ${{ github.token }}
+          path: refined
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: pip install gmpy2
+      - name: Replay S34 and search finer amplitudes
+        run: |
+          python -u - <<'PY'
+          import gmpy2 as g, lzma, json, hashlib
+          from pathlib import Path
+          from fractions import Fraction
+          D=1<<128
+          def load(folder,tag):
+              r=lzma.decompress(Path(folder+'/samar_'+tag+'.xz').read_bytes())
+              c=json.loads(Path(folder+'/samar_'+tag+'.json').read_text())
+              assert hashlib.sha256(r).hexdigest()==c['raw_sha256']
+              a=[int.from_bytes(r[i:i+17],'little') for i in range(0,len(r),17)]
+              assert min(a)>=0 and max(a)<=D and 2*sum(a)==len(a)*D
+              return a,c
+          def profile(a):
+              assert len(a)*D*D<1<<280
+              x=g.mpz.from_bytes(b''.join(v.to_bytes(35,'little') for v in a),'little')
+              y=g.mpz.from_bytes(b''.join((D-v).to_bytes(35,'little') for v in reversed(a)),'little')
+              p=(x*y).to_bytes((2*len(a)-1)*35,'little')
+              return p,max(int.from_bytes(p[i:i+35],'little') for i in range(0,len(p),35))
+          h,c=load('parent','s33')
+          a,c34=load('refined','s34')
+          n=len(h)
+          assert len(a)==2*n and all(a[2*i]+a[2*i+1]==2*v for i,v in enumerate(h))
+          p,best=profile(a)
+          assert p==Path('refined/samar_s34_profile.u280le').read_bytes() and best==int(c34['M'])
+          initial=best
+          print('S34 exact replay PASS',flush=True)
+          out=Path('out');out.mkdir()
+          for mode in (0,2,3):
+              for shift in range(32,41):
+                  for numerator in (4,5,6,7):
+                      cap=[min(v,D-v) for v in h]
+                      a=[]
+                      for i,v in enumerate(h):
+                          w=1 if mode==0 else (1 if i%2==0 else -1) if mode==2 else 2*min(i,n-1-i)
+                          den=1 if mode!=3 else n
+                          d=cap[i]*w*numerator//(den*(1<<(shift+2)))
+                          a.extend((v+d,v-d))
+                      assert min(a)>=0 and max(a)<=D and sum(a)==n*D
+                      p,m=profile(a)
+                      print(mode,shift,numerator,'gain_vs_S34',initial-m,flush=True)
+                      if m<best:
+                          best=m
+                          r=b''.join(v.to_bytes(17,'little') for v in a)
+                          (out/'samar_s35.xz').write_bytes(lzma.compress(r))
+                          (out/'samar_s35_profile.u280le').write_bytes(p)
+                          (out/'samar_s35.json').write_text(json.dumps(dict(N=2*n,D=str(D),M=str(m),Q=str(Fraction(m,n*D*D)),raw_sha256=hashlib.sha256(r).hexdigest(),mode=mode,shift=shift,numerator=numerator)))
+          print('FINAL gain_vs_S34',initial-best,flush=True)
+          PY
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: c1b-s35-evidence
+          path: out/
+          if-no-files-found: warn
