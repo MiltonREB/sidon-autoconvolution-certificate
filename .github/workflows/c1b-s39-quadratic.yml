@@ -1,0 +1,103 @@
+name: C1b S39 pilot
+on:
+  workflow_dispatch:
+  push:
+    paths: ['.github/workflows/c1b-s39-quadratic.yml']
+permissions:
+  contents: read
+  actions: read
+jobs:
+  pilot:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: c1b-s36-evidence
+          run-id: 51229101904
+          github-token: ${{ github.token }}
+          path: campaign
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: pip install numpy scipy gmpy2
+      - run: python experiments/c1b/S39_quadratic.py
+      - name: Full vector pilot
+        env:
+          OPENBLAS_NUM_THREADS: '1'
+        run: |
+          PYTHONPATH=experiments/c1b python -u - <<'PY'
+          import numpy as np,gmpy2 as g,lzma,json,hashlib
+          from pathlib import Path
+          from fractions import Fraction
+          from S39_quadratic import residual,gradient
+          from S39_fft import precondition
+          D=1<<128
+          root=Path('campaign');out=Path('out');out.mkdir()
+          raw=lzma.decompress((root/'samar_s36.xz').read_bytes())
+          meta=json.loads((root/'samar_s36.json').read_text())
+          assert hashlib.sha256(raw).hexdigest()==meta['raw_sha256']
+          H=[int.from_bytes(raw[i:i+17],'little') for i in range(0,len(raw),17)]
+          n=len(H)
+          assert n==438272 and min(H)>=0 and max(H)<=D and 2*sum(H)==n*D
+          def evaluate(a):
+              x=g.mpz.from_bytes(b''.join(v.to_bytes(35,'little') for v in a),'little')
+              y=g.mpz.from_bytes(b''.join((D-v).to_bytes(35,'little') for v in reversed(a)),'little')
+              p=(x*y).to_bytes((2*n-1)*35,'little')
+              return p,[int.from_bytes(p[i:i+35],'little') for i in range(0,len(p),35)]
+          p,C=evaluate(H);M=max(C);initial=M
+          assert p==(root/'samar_s36_profile.u280le').read_bytes() and M==int(meta['M'])
+          for shift in (48,44,52):
+              step=D>>shift;eps=step/D
+              h=np.array([v/D for v in H])
+              gaps=np.array([(M-c)/(D*step) for c in C])
+              lo=np.array([-min(1,v/step) for v in H]);hi=np.array([min(1,(D-v)/step) for v in H])
+              def project_box(v):
+                  a,b=float(np.min(v-hi)),float(np.max(v-lo))
+                  for _ in range(48):
+                      t=(a+b)/2
+                      if np.clip(v-t,lo,hi).sum()>0:a=t
+                      else:b=t
+                  return np.clip(v-(a+b)/2,lo,hi)
+              z=np.zeros(n);target=1.
+              def loss(v):
+                  r=np.maximum(residual(h,v,gaps,eps)+target,0)
+                  return r@r
+              for it in range(80):
+                  grad=gradient(h,z,gaps,eps,target)
+                  base=loss(z)
+                  accepted=False
+                  for direction in (-precondition(grad),-grad):
+                      scale=max(1.,np.max(np.abs(direction)))
+                      for alpha in (1.,.25,.0625,.015625,.00390625):
+                          v=project_box(z+alpha*direction/scale)
+                          if loss(v)<base:
+                              z=v;accepted=True;break
+                      if accepted:break
+                  if not accepted:break
+                  if it%10==0:print('shift',shift,'iteration',it,'loss',loss(z),flush=True)
+              for div in (1,2,4,8,16,32):
+                  a=[max(0,min(D,v+int(float(t)*step/div))) for v,t in zip(H,z)]
+                  rem=n*D//2-sum(a)
+                  for i in range(n):
+                      v=max(-a[i],min(D-a[i],rem));a[i]+=v;rem-=v
+                      if rem==0:break
+                  assert rem==0 and min(a)>=0 and max(a)<=D
+                  q,c=evaluate(a);m=max(c)
+                  print('exact',shift,div,'gain',M-m,flush=True)
+                  if m<M:
+                      H,C,M=a,c,m
+                      r=b''.join(v.to_bytes(17,'little') for v in H)
+                      (out/'witness.xz').write_bytes(lzma.compress(r))
+                      (out/'profile.u280le').write_bytes(q)
+                      (out/'certificate.json').write_text(json.dumps(dict(N=n,D=str(D),M=str(M),Q=str(Fraction(2*M,n*D*D)),raw_sha256=hashlib.sha256(r).hexdigest())))
+                      break
+          (out/'report.json').write_text(json.dumps(dict(initial=str(initial),M=str(M),gain=str(initial-M))))
+          print('FINAL gain',initial-M)
+          PY
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: c1b-s39-pilot
+          path: out/
