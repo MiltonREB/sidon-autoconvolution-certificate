@@ -1,0 +1,126 @@
+name: C1b S58 CRT reconstruction
+on:
+  push:
+    paths:
+      - '.github/workflows/c1b-s58-crt.yml'
+permissions:
+  contents: read
+  actions: read
+jobs:
+  controls:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          repository: MiltonREB/prdu-ntt-ci
+          ref: 7a76f3122c6fd054276ef4745d213a97186a0c6a
+          persist-credentials: false
+      - uses: actions/download-artifact@v4
+        with:
+          name: c1b-s55-evidence
+          run-id: 51270179286
+          github-token: ${{ github.token }}
+          path: campaign
+      - run: |
+          xz -dc campaign/latest/witness.xz > /tmp/raw.bin
+          cp campaign/latest/profile.u280le /tmp/profile.bin
+          echo '18536f1845058ae29b356fbc6392f6ef08e9ab4c200ea885d121aaf78f40dbc4  archive/prdu-ntt-n094-history.bundle' | sha256sum -c -
+          git clone archive/prdu-ntt-n094-history.bundle /tmp/frozen
+          git -C /tmp/frozen checkout 02f54e6bb4aa5805b11120a7052f0130fc25af27
+          grep -nE 'constexpr.*(P|G)|static.*(P|G)' /tmp/frozen/prdu_ntt/overlap_ntt.cpp
+          cat >/tmp/frozen/experimental/c1b_control.cpp <<'CPP'
+          #include "n093.cpp"
+          #include <fstream>
+          #include <iostream>
+          #include <chrono>
+          int main(){
+            constexpr size_t N=876544,L=2097152;
+            std::vector<unsigned char> h(N*17),c((2*N-1)*35);
+            std::ifstream f("/tmp/raw.bin",std::ios::binary),g("/tmp/profile.bin",std::ios::binary);
+            f.read((char*)h.data(),h.size());g.read((char*)c.data(),c.size());
+            if(!f||!g)return 1;
+            auto begin=std::chrono::steady_clock::now();
+            Plan plan(L,1);
+            std::vector<uint32_t>a(L),b(L);
+            uint32_t D=power(2,128);
+            for(size_t i=0;i<N;i++){
+              uint64_t x=0;for(int j=16;j>=0;j--)x=(256*x+h[17*i+j])%P;
+              a[i]=x;b[N-1-i]=(uint64_t(D)+P-x)%P;
+            }
+            plan.dif(a,1);plan.dif(b,1);
+            if(n093_products(a.data(),b.data(),a.data(),L))return 2;
+            plan.dit(a,1);std::reverse(a.begin()+1,a.end());
+            for(size_t i=0;i<L;i++)a[i]=mul(a[i],plan.inv_n);
+            auto stop=std::chrono::steady_clock::now();
+            std::ofstream out("/tmp/res_"+std::to_string(P),std::ios::binary);
+            out.write((char*)a.data(),a.size()*4);
+            if(!out)return 4;
+            for(size_t i=0;i<L;i++){
+              uint64_t x=0;if(i<2*N-1)for(int j=34;j>=0;j--)x=(256*x+c[35*i+j])%P;
+              if(a[i]!=x){std::cerr<<"FAIL "<<P<<" "<<i<<"\n";return 3;}
+            }
+            std::cout<<"PASS "<<P<<" SIMD "<<supports()<<" checks "<<L<<" seconds "<<std::chrono::duration<double>(stop-begin).count()<<"\n";
+          }
+          CPP
+          cd /tmp/frozen
+          cp prdu_ntt/overlap_ntt.cpp /tmp/original.cpp
+          for pair in 1012924417:5 1004535809:3 998244353:3 985661441:3 975175681:11 962592769:7 950009857:5 943718401:7 935329793:3 924844033:5; do
+            PVAL=${pair%:*} GVAL=${pair#*:} python3 - <<'PY'
+          import os,re,pathlib
+          s=pathlib.Path('/tmp/original.cpp').read_text()
+          for name,key in [('P','PVAL'),('G','GVAL')]:
+              s,n=re.subn(r'(\b'+name+r'\s*=\s*)[0-9]+(?:[uUlL]*)',lambda m:m[1]+os.environ[key]+'u',s,count=1)
+              assert n==1,name
+          pathlib.Path('prdu_ntt/overlap_ntt.cpp').write_text(s)
+          PY
+            g++ -std=c++17 -O3 -fopenmp experimental/c1b_control.cpp -o /tmp/control
+            /usr/bin/time -v /tmp/control
+          done
+          cat >/tmp/crt.cpp <<'CPP'
+          #include <boost/multiprecision/cpp_int.hpp>
+          #include <bits/stdc++.h>
+          using namespace std;
+          using U=uint64_t;
+          using W=boost::multiprecision::uint512_t;
+          U powmod(U a,U n,U p){U r=1;for(;n;n>>=1,a=a*a%p)if(n&1)r=r*a%p;return r;}
+          int main(){
+            constexpr size_t N=876544,L=2097152;
+            U p[]={1012924417,1004535809,998244353,985661441,975175681,962592769,950009857,943718401,935329793,924844033};
+            U inv[10][10]={};
+            W prefix[10];prefix[0]=1;
+            vector<vector<uint32_t>> a(10,vector<uint32_t>(L));
+            for(int i=0;i<10;i++){
+              ifstream f("/tmp/res_"+to_string(p[i]),ios::binary);
+              f.read((char*)a[i].data(),L*4);if(!f)return 1;
+              if(i)prefix[i]=prefix[i-1]*p[i-1];
+              for(int j=0;j<i;j++)inv[j][i]=powmod(p[j]%p[i],p[i]-2,p[i]);
+            }
+            W B=W(N)<<255;
+            if(prefix[9]*p[9]<=B)return 2;
+            vector<W> result(L);
+            auto t=chrono::steady_clock::now();
+            for(size_t k=0;k<L;k++){
+              U d[10];W x=0;
+              for(int i=0;i<10;i++){
+                U v=a[i][k];if(v>=p[i])return 3;
+                for(int j=0;j<i;j++)v=(v+p[i]-d[j]%p[i])*inv[j][i]%p[i];
+                d[i]=v;x+=prefix[i]*v;
+              }
+              if(x>B)return 4;
+              result[k]=x;
+            }
+            auto stop=chrono::steady_clock::now();
+            ifstream f("/tmp/profile.bin",ios::binary);
+            W M=0;size_t peak=0;
+            for(size_t k=0;k<L;k++){
+              W x=0;
+              if(k<2*N-1){unsigned char b[35];f.read((char*)b,35);if(!f)return 5;for(int j=34;j>=0;j--)x=(x<<8)+b[j];}
+              if(result[k]!=x){cerr<<"FAIL CRT "<<k<<endl;return 6;}
+              if(x>M){M=x;peak=k;}
+            }
+            cout<<"PASS CRT "<<L<<" M "<<M<<" peak "<<peak<<" seconds "<<chrono::duration<double>(stop-t).count()<<endl;
+          }
+          CPP
+          g++ -O3 -std=c++17 /tmp/crt.cpp -o /tmp/crt
+          /usr/bin/time -v /tmp/crt
