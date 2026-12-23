@@ -1,0 +1,96 @@
+name: C1b S36
+on:
+  workflow_dispatch:
+  push:
+    paths: ['.github/workflows/c1b-s36.yml']
+permissions:
+  contents: read
+  actions: read
+jobs:
+  optimize:
+    runs-on: ubuntu-latest
+    timeout-minutes: 330
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: c1b-s35-evidence
+          run-id: 51228578061
+          github-token: ${{ github.token }}
+          path: campaign
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: pip install numpy scipy gmpy2
+      - name: Block LP and exact gate
+        working-directory: campaign
+        env:
+          OPENBLAS_NUM_THREADS: '1'
+          OMP_NUM_THREADS: '1'
+        run: |
+          python -u - <<'PY'
+          import numpy as np, gmpy2 as g, lzma, hashlib, json
+          from scipy.optimize import linprog
+          from pathlib import Path
+          from fractions import Fraction
+          D=1<<128
+          raw=lzma.decompress(Path('samar_s35.xz').read_bytes())
+          meta=json.loads(Path('samar_s35.json').read_text())
+          assert hashlib.sha256(raw).hexdigest()==meta['raw_sha256']
+          h=[int.from_bytes(raw[i:i+17],'little') for i in range(0,len(raw),17)]
+          n=len(h)
+          assert n==438272 and min(h)>=0 and max(h)<=D and 2*sum(h)==n*D
+          def evaluate(h):
+              x=g.mpz.from_bytes(b''.join(v.to_bytes(35,'little') for v in h),'little')
+              y=g.mpz.from_bytes(b''.join((D-v).to_bytes(35,'little') for v in reversed(h)),'little')
+              p=(x*y).to_bytes((2*n-1)*35,'little')
+              return p,[int.from_bytes(p[i:i+35],'little') for i in range(0,len(p),35)]
+          p,C=evaluate(h)
+          assert p==Path('samar_s35_profile.u280le').read_bytes() and max(C)==int(meta['M'])
+          print('S35 replay PASS',flush=True)
+          rng=np.random.default_rng(36)
+          for cycle in range(4):
+              M=max(C)
+              active=sorted(range(len(C)),key=C.__getitem__,reverse=True)[:450]
+              step=D>> (48+cycle*4)
+              ids=np.array(rng.choice(n,12800,replace=False),dtype=np.int64)
+              f=np.array([v/D for v in h])
+              A=np.empty((len(active),len(ids)+1))
+              for row,k in enumerate(active):
+                  s=n-1-k
+                  j=ids+s; l=ids-s
+                  A[row,:-1]=np.where((j>=0)&(j<n),1-f[np.clip(j,0,n-1)],0)-np.where((l>=0)&(l<n),f[np.clip(l,0,n-1)],0)
+              A[:,-1]=1
+              rhs=np.array([(M-C[k])/(D*step) for k in active])
+              bounds=[(-min(1,h[i]/step),min(1,(D-h[i])/step)) for i in ids]+[(0,None)]
+              eq=np.ones((1,len(ids)+1));eq[0,-1]=0
+              obj=np.zeros(len(ids)+1);obj[-1]=-1
+              sol=linprog(obj,A_ub=A,b_ub=rhs,A_eq=eq,b_eq=[0],bounds=bounds,method='highs',options={'time_limit':1800})
+              print('cycle',cycle,'LP',sol.message,flush=True)
+              if sol.x is None: continue
+              for div in (2,4,8,16,32,64,128):
+                  a=h.copy()
+                  for i,x in zip(ids,sol.x[:-1]):
+                      a[i]=max(0,min(D,h[i]+int(float(x)*step/div)))
+                  residual=n*D//2-sum(a)
+                  for i in ids:
+                      v=max(-a[i],min(D-a[i],residual))
+                      a[i]+=v;residual-=v
+                      if residual==0: break
+                  assert residual==0 and min(a)>=0 and max(a)<=D
+                  q,c=evaluate(a);m=max(c)
+                  print('div',div,'gain',M-m,flush=True)
+                  if m<M:
+                      h,C=a,c
+                      r=b''.join(v.to_bytes(17,'little') for v in h)
+                      Path('samar_s36.xz').write_bytes(lzma.compress(r))
+                      Path('samar_s36_profile.u280le').write_bytes(q)
+                      Path('samar_s36.json').write_text(json.dumps(dict(N=n,D=str(D),M=str(m),Q=str(Fraction(2*m,n*D*D)),raw_sha256=hashlib.sha256(r).hexdigest(),cycle=cycle,div=div)))
+                      break
+          print('FINAL M',max(C),flush=True)
+          PY
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: c1b-s36-evidence
+          path: campaign/samar_s36*
+          if-no-files-found: warn
