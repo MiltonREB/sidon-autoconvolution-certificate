@@ -1,0 +1,117 @@
+name: C1b S38
+on:
+  workflow_dispatch:
+  push:
+    paths: ['.github/workflows/c1b-s38.yml']
+permissions:
+  contents: read
+  actions: read
+jobs:
+  optimize:
+    runs-on: ubuntu-latest
+    timeout-minutes: 210
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: c1b-s36-evidence
+          run-id: 51229101904
+          github-token: ${{ github.token }}
+          path: campaign
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: pip install numpy scipy gmpy2
+      - name: Continuous adaptive search
+        env:
+          OPENBLAS_NUM_THREADS: '1'
+          OMP_NUM_THREADS: '1'
+        run: |
+          python -u - <<'PY'
+          import sys,time,json,lzma,hashlib
+          import numpy as np,gmpy2 as g
+          from scipy.optimize import linprog
+          from pathlib import Path
+          from fractions import Fraction
+          sys.path.insert(0,'experiments/c1b')
+          from S37_selection import select
+          D=1<<128
+          root=Path('campaign');out=Path('out');out.mkdir()
+          raw=lzma.decompress((root/'samar_s36.xz').read_bytes())
+          meta=json.loads((root/'samar_s36.json').read_text())
+          assert hashlib.sha256(raw).hexdigest()==meta['raw_sha256']
+          h=[int.from_bytes(raw[i:i+17],'little') for i in range(0,len(raw),17)]
+          n=len(h)
+          assert n==438272 and min(h)>=0 and max(h)<=D and 2*sum(h)==n*D
+          def evaluate(a):
+              x=g.mpz.from_bytes(b''.join(v.to_bytes(35,'little') for v in a),'little')
+              y=g.mpz.from_bytes(b''.join((D-v).to_bytes(35,'little') for v in reversed(a)),'little')
+              p=(x*y).to_bytes((2*n-1)*35,'little')
+              return p,[int.from_bytes(p[i:i+35],'little') for i in range(0,len(p),35)]
+          p,C=evaluate(h);M=max(C);initial=M
+          assert p==(root/'samar_s36_profile.u280le').read_bytes() and M==int(meta['M'])
+          print('S36 replay PASS',flush=True)
+          start=time.monotonic();deadline=start+10800;cycle=0;wins=0
+          def report():
+              print('REPORT',json.dumps(dict(seconds=time.monotonic()-start,cycle=cycle,wins=wins,M=str(M),gain=str(initial-M))),flush=True)
+          import threading
+          stop=threading.Event()
+          def heartbeat():
+              while not stop.wait(600): report()
+          threading.Thread(target=heartbeat,daemon=True).start()
+          rng=np.random.default_rng(38)
+          while time.monotonic()<deadline-30:
+              cycle+=1;elapsed=time.monotonic()-start
+              mode='directed' if elapsed<3600 else 'random' if elapsed<5400 else 'hybrid' if elapsed<9000 else 'refine'
+              active=sorted(range(len(C)),key=C.__getitem__,reverse=True)[:450]
+              count=12800 if cycle%3 else 25600
+              seed=38+cycle
+              if mode=='random': ids=np.sort(rng.choice(n,count,replace=False))
+              elif mode=='hybrid':
+                  chosen=set(select(h,active,count//2,seed).tolist())
+                  rest=np.array(sorted(set(range(n))-chosen))
+                  chosen.update(rng.choice(rest,count-len(chosen),replace=False).tolist())
+                  ids=np.array(sorted(chosen))
+              else: ids=select(h,active,count,seed)
+              shift=(48,44,52,40,56,60)[(cycle-1)%6] if mode!='refine' else (52,56,60,48)[cycle%4]
+              step=D>>shift
+              f=np.array([v/D for v in h]);A=np.empty((len(active),len(ids)+1))
+              for row,k in enumerate(active):
+                  s=n-1-k;j=ids+s;l=ids-s
+                  A[row,:-1]=np.where((j>=0)&(j<n),1-f[np.clip(j,0,n-1)],0)-np.where((l>=0)&(l<n),f[np.clip(l,0,n-1)],0)
+              A[:,-1]=1
+              rhs=np.array([(M-C[k])/(D*step) for k in active])
+              bounds=[(-min(1,h[i]/step),min(1,(D-h[i])/step)) for i in ids]+[(0,None)]
+              eq=np.ones((1,len(ids)+1));eq[0,-1]=0
+              obj=np.zeros(len(ids)+1);obj[-1]=-1
+              remaining=deadline-time.monotonic()
+              if remaining<30: break
+              sol=linprog(obj,A_ub=A,b_ub=rhs,A_eq=eq,b_eq=[0],bounds=bounds,method='highs',options={'time_limit':min(540,remaining-20)})
+              print('cycle',cycle,mode,count,shift,sol.message,flush=True)
+              if sol.x is None: continue
+              for div in (2,4,8,16,32,64,128):
+                  if time.monotonic()>deadline: break
+                  a=h.copy()
+                  for i,x in zip(ids,sol.x[:-1]): a[i]=max(0,min(D,h[i]+int(float(x)*step/div)))
+                  residual=n*D//2-sum(a)
+                  for i in ids:
+                      v=max(-a[i],min(D-a[i],residual));a[i]+=v;residual-=v
+                      if residual==0: break
+                  assert residual==0 and min(a)>=0 and max(a)<=D
+                  q,c=evaluate(a);m=max(c)
+                  if m<M:
+                      h,C,M=a,c,m;wins+=1
+                      r=b''.join(v.to_bytes(17,'little') for v in h)
+                      folder=out/('win_%04d'%wins);folder.mkdir()
+                      (folder/'witness.xz').write_bytes(lzma.compress(r))
+                      (folder/'profile.u280le').write_bytes(q)
+                      (folder/'certificate.json').write_text(json.dumps(dict(N=n,D=str(D),M=str(M),Q=str(Fraction(2*M,n*D*D)),raw_sha256=hashlib.sha256(r).hexdigest(),cycle=cycle,mode=mode,div=div)))
+                      report();break
+          stop.set();report()
+          (out/'final.json').write_text(json.dumps(dict(M=str(M),gain=str(initial-M),wins=wins,cycles=cycle,seconds=time.monotonic()-start)))
+          PY
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: c1b-s38-evidence
+          path: out/
