@@ -1,0 +1,35 @@
+name: C1b S39 controls
+on:
+  workflow_dispatch:
+  push:
+    paths: ['.github/workflows/c1b-s39-controls.yml']
+permissions:
+  contents: read
+jobs:
+  controls:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: pip install numpy scipy
+      - run: python experiments/c1b/S39_fft.py
+      - name: Full-size benchmark
+        run: |
+          PYTHONPATH=experiments/c1b python -u - <<'PY'
+          import numpy as np,time
+          from S39_fft import forward,adjoint,project,precondition
+          rng=np.random.default_rng(39)
+          n=438272
+          h=rng.random(n);d=rng.normal(size=n);w=rng.normal(size=2*n-1)
+          t=time.perf_counter();f=forward(h,d);a=adjoint(h,w)
+          print('forward_adjoint_seconds',time.perf_counter()-t)
+          lhs=f@w;rhs=d@a
+          assert np.isclose(lhs,rhs,rtol=1e-9,atol=1e-7)
+          t=time.perf_counter();p=project(h,precondition(a))
+          print('project_precondition_seconds',time.perf_counter()-t,'mass_residual',p.sum())
+          assert abs(p.sum())<1e-5
+          print('FULL SIZE PASS')
+          PY
