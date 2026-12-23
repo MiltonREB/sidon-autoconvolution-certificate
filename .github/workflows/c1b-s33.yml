@@ -1,0 +1,78 @@
+name: C1b S33
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - '.github/workflows/c1b-s33.yml'
+permissions:
+  contents: read
+jobs:
+  optimize:
+    runs-on: ubuntu-latest
+    timeout-minutes: 330
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Verify and unpack
+        run: |
+          set -euo pipefail
+          echo '7739a7b2fc3ed86950b7bee0e3b0e1bc2df7cd378bccb3a44312ff95f22fe9dc  C1b_S32_S33_transfer.zip' | sha256sum -c -
+          mkdir -p campaign
+          unzip -q C1b_S32_S33_transfer.zip -d campaign
+          pip install numpy scipy gmpy2
+      - name: Reproduce S32 exactly
+        working-directory: campaign
+        run: |
+          python - <<'PY'
+          import gmpy2 as g, lzma, hashlib, json
+          from pathlib import Path
+          r=lzma.decompress(Path('samar_s32.xz').read_bytes())
+          c=json.loads(Path('samar_s32.json').read_text())
+          assert len(r)==219136*17 and hashlib.sha256(r).hexdigest()==c['raw_sha256']
+          h=[int.from_bytes(r[i:i+17],'little') for i in range(0,len(r),17)]
+          d=1<<128
+          assert min(h)>=0 and max(h)<=d and 2*sum(h)==len(h)*d
+          a=g.mpz.from_bytes(b''.join(x.to_bytes(35,'little') for x in h),'little')
+          b=g.mpz.from_bytes(b''.join((d-x).to_bytes(35,'little') for x in reversed(h)),'little')
+          p=(a*b).to_bytes((2*len(h)-1)*35,'little')
+          assert p==Path('samar_s32_profile.u280le').read_bytes()
+          assert max(int.from_bytes(p[i:i+35],'little') for i in range(0,len(p),35))==int(c['M'])
+          print('S32 exact replay PASS',c['Q'],flush=True)
+          PY
+      - name: Optimize and report
+        working-directory: campaign
+        run: |
+          set -euo pipefail
+          export OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=1
+          mkdir -p checkpoints
+          python -u samar_s33.py > s33.log 2>&1 &
+          pid=$!
+          start=$(date +%s)
+          while kill -0 "$pid" 2>/dev/null; do
+            sleep 60
+            elapsed=$(( $(date +%s)-start ))
+            if (( elapsed % 600 < 60 )); then
+              echo "Elapsed seconds: $elapsed"
+              tail -n 15 s33.log
+              if test -f samar_s33.json; then cat samar_s33.json; fi
+            fi
+          done
+          wait "$pid"
+          cat s33.log
+          if test -f samar_s33.json; then
+            sha256sum samar_s33.xz samar_s33.json samar_s33_profile.u280le
+          else
+            echo 'No accepted improvement produced'
+          fi
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: c1b-s33-evidence
+          path: |
+            campaign/s33.log
+            campaign/samar_s33.xz
+            campaign/samar_s33.json
+            campaign/samar_s33_profile.u280le
+          retention-days: 30
