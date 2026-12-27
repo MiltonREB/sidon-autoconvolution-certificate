@@ -39,3 +39,5 @@ jobs:
           echo '~~~' >> "$GITHUB_STEP_SUMMARY"
           cat "$RUNNER_TEMP/actual.txt" >> "$GITHUB_STEP_SUMMARY"
           echo '~~~' >> "$GITHUB_STEP_SUMMARY"
+      - name: Reject corrupted copies of F, Fprime and F17
+        run: python3 audit/controls.py

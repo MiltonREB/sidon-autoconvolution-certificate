@@ -25,3 +25,7 @@ The run checks all 24 strict decreases by comparing exact fractions 2NM/S² and 
 Each height vector is a sequence of little-endian unsigned 64-bit integers. F′ and R4 come directly from the two-endpoint archive. The block named Fprime reconstructs F by subtraction. For each stage from F2.600 through R3, repeat every previous height once or twice to match the grid and add the signed difference. Differences are signed 64-bit little-endian words grouped by byte position, zlib-compressed and split into numbered pieces. This encoding is solely for storage. The 25 restored arrays were compared byte for byte with the source witnesses. The exact raw hashes for F′ through R4 must also match the original archive.
 
 See [credits](../ATTRIBUTION.md), [earlier notices](../PRIOR_CREDITS.md) and [upstream notice](../SUN_NOTICE.md). Numerical data and derived reports retain CC BY-NC-SA 4.0. Original verifier and workflow code use the [MIT license](../LICENSE-MIT.txt). AI assistance included code, checks and documentation.
+
+## Corruption tests
+
+After the full run, execute python3 controls.py in this directory. The test copies data into temporary storage and checks that the verifier rejects a changed bound at F17, a changed maximizing index at F′ and a flipped bit in a height of F.
