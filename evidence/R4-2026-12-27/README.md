@@ -2,7 +2,7 @@
 
 Milton Roberto Escobar Brunaud · [ORCID](https://orcid.org/0009-0005-5155-5035) · 27 December 2026
 
-[Paper](C1a_R4.pdf) · [LaTeX source](C1a_R4_arXiv.zip) · [Campaign data](history.csv) · [Internal replay](replay.txt) · [Attribution](ATTRIBUTION.md)
+[Revised paper](publication/C1a_R4_full_audit.pdf) · [Revised LaTeX source](publication/C1a_R4_full_audit_arXiv.zip) · [Original paper](C1a_R4.pdf) · [Campaign data](history.csv) · [Internal replay](replay.txt) · [Attribution](ATTRIBUTION.md)
 
 | Stage | Strict upper bound |
 |---|---:|
@@ -16,7 +16,7 @@ The initial F′ witness refines Jonas J. Gebendorfer's F. J is a separate compa
 
 ## Verify the entire F to R4 series
 
-The [full audit](audit/README.md) extends this archive to all 25 witnesses. Run `python3 -u audit/replay.py` from this directory for the complete test. The original two-endpoint archive remains unchanged. [See the 25 results](audit/expected.txt).
+The [full audit](audit/README.md) extends this archive to all 25 witnesses. Run `python3 -u audit/replay.py` from this directory for the complete test. The original two-endpoint archive remains unchanged. [See the 25 results](audit/expected.txt). [CI replay including controls](https://github.com/MiltonREB/sidon-autoconvolution-certificate/actions/runs/52111883023) passed. The separate full-audit ZIP for Zenodo includes the same data and verification code; the manuscript and source in publication/ are the updated edition.
 
 ## Reproduce the two endpoints
 
