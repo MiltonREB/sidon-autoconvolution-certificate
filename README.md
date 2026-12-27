@@ -1,5 +1,15 @@
 # Sidon autoconvolution constant — exact computational certificate
 
+## R4 · Research update · 27 December 2026
+
+**$C_{1a} < 1.502640182968880901$** from 3,958,344 nonnegative integer heights. Internal checks passed for F′ and R4. External replication is welcome. The Zenodo identifiers below belong to the earlier publication history.
+
+[Read the paper](evidence/R4-2026-12-27/C1a_R4.pdf) · [Reproduce R4](evidence/R4-2026-12-27/README.md) · [24 milestones](evidence/R4-2026-12-27/history.csv) · [TeX source](evidence/R4-2026-12-27/C1a_R4_arXiv.zip)
+
+Compared with F′, the normalized peak fell by about $3.10606 \times 10^{-8}$. The margin over Jonas J. Gebendorfer's fixed witness J grew **313.01-fold**.
+
+## Previous preprint
+
 **Preprint:** *Independent Exact Verification and Improved Upper Bounds for the Sidon Autoconvolution Constant*  
 **Author:** Milton Roberto Escobar Brunaud (independent researcher, Chile)  
 **ORCID:** [0009-0005-5155-5035](https://orcid.org/0009-0005-5155-5035)  
@@ -13,7 +23,7 @@
 
 ## Published version 2.0
 
-**Best certified upper bound in this series: C1a < 1.502640212434909331 (F10).**
+**Best certified upper bound in version 2.0: C1a < 1.502640212434909331 (F10).**
 
 | Construction | Strict upper bound |
 |---|---:|
