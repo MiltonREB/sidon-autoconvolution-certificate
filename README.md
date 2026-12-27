@@ -2,9 +2,9 @@
 
 ## R4 · Research update · 27 December 2026
 
-**$C_{1a} < 1.502640182968880901$** from 3,958,344 nonnegative integer heights. Internal checks passed for F′ and R4. External replication is welcome. The Zenodo identifiers below belong to the earlier publication history.
+**$C_{1a} < 1.502640182968880901$** from 3,958,344 nonnegative integer heights. Internal checks passed for all 25 witnesses from Gebendorfer’s F to R4, including F′. External replication is welcome. The Zenodo identifiers below belong to the earlier publication history.
 
-[Read the paper](evidence/R4-2026-12-27/C1a_R4.pdf) · [Reproduce R4](evidence/R4-2026-12-27/README.md) · [24 milestones](evidence/R4-2026-12-27/history.csv) · [TeX source](evidence/R4-2026-12-27/C1a_R4_arXiv.zip)
+[Full F → R4 verification](evidence/R4-2026-12-27/audit/README.md) · [Results](evidence/R4-2026-12-27/audit/expected.txt) · [Read the paper](evidence/R4-2026-12-27/C1a_R4.pdf) · [Reproduce R4](evidence/R4-2026-12-27/README.md) · [24 milestones](evidence/R4-2026-12-27/history.csv) · [TeX source](evidence/R4-2026-12-27/C1a_R4_arXiv.zip)
 
 Compared with F′, the normalized peak fell by about $3.10606 \times 10^{-8}$. The margin over Jonas J. Gebendorfer's fixed witness J grew **313.01-fold**.
 

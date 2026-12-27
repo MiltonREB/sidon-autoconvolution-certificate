@@ -1,0 +1,41 @@
+name: C1a full replay F to R4
+on:
+  push:
+    branches:
+      - prepare/c1a-r4-20261227
+      - main
+    paths:
+      - 'evidence/R4-2026-12-27/**'
+      - '.github/workflows/c1a-full-replay.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  verify:
+    name: Replay 25 witnesses with GMP and five NTT primes
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    defaults:
+      run:
+        working-directory: evidence/R4-2026-12-27
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - name: Install compiler and GMP
+        run: sudo apt-get update && sudo apt-get install -y g++ libgmp-dev
+      - name: Validate the entire series
+        shell: bash
+        run: |
+          set -euo pipefail
+          cd audit
+          sha256sum -c SHA256SUMS
+          cd ..
+          python3 -u audit/replay.py | tee "$RUNNER_TEMP/replay.log"
+          sha256sum -c SHA256_PUBLIC.txt
+          grep -E '^(F|R|PASS )' "$RUNNER_TEMP/replay.log" > "$RUNNER_TEMP/actual.txt"
+          diff -u audit/expected.txt "$RUNNER_TEMP/actual.txt"
+          echo '### Exact verification from F through R4' >> "$GITHUB_STEP_SUMMARY"
+          echo '~~~' >> "$GITHUB_STEP_SUMMARY"
+          cat "$RUNNER_TEMP/actual.txt" >> "$GITHUB_STEP_SUMMARY"
+          echo '~~~' >> "$GITHUB_STEP_SUMMARY"

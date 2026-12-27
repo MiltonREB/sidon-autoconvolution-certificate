@@ -14,7 +14,11 @@ Milton Roberto Escobar Brunaud · [ORCID](https://orcid.org/0009-0005-5155-5035)
 
 The initial F′ witness refines Jonas J. Gebendorfer's F. J is a separate comparator. Across 24 milestones the decrease in normalized peak is about 3.10606 × 10⁻⁸. The margin Q(J) − Q(X) grows from 9.95509 × 10⁻¹¹ to 3.11602 × 10⁻⁸, a factor of 313.01 (2.50 decimal orders of magnitude). This measures the gain relative to J alone. The optimum remains unknown.
 
-## Reproduce the result
+## Verify the entire F to R4 series
+
+The [full audit](audit/README.md) extends this archive to all 25 witnesses. Run `python3 -u audit/replay.py` from this directory for the complete test. The original two-endpoint archive remains unchanged. [See the 25 results](audit/expected.txt).
+
+## Reproduce the two endpoints
 
 Download the branch using **Code → Download ZIP** and extract it. In this directory, inspect [assemble.py](assemble.py) and the verification code before running them. The four numbered [parts](parts/) reconstruct the original 23,322,194-byte evidence archive. The script checks every part and the complete archive and never overwrites a different file. Use a clean directory on little-endian Linux x86-64 with Python 3.9+, unzip, GNU g++ with C++17, and GMP development headers.
 
