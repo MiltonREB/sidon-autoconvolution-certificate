@@ -39,4 +39,4 @@ Page 4 documents earlier PRDU-MD experiments, B.7 DIF/DIT tests and a separate P
 
 The paper and explanatory text are CC BY 4.0. Derived data, history and numerical reports retain CC BY-NC-SA 4.0. Original verification and assembly code is MIT-licensed. See [MIT license](LICENSE-MIT.txt), [earlier credits](PRIOR_CREDITS.md) and [upstream notice](SUN_NOTICE.md). Third-party rights remain in force. OpenAI ChatGPT and Codex assisted with search, code, computation, verification and drafting.
 
-The [v2 deposit](https://doi.org/10.5281/zenodo.25530891) covers the earlier work. For R4, cite this repository at the exact commit used until a version-specific DOI is available.
+The [v2 deposit](https://doi.org/10.5281/zenodo.25530891) covers the earlier work. The R4 deposit has reserved DOI [10.5281/zenodo.25689599](https://doi.org/10.5281/zenodo.25689599) and is still a draft. Until publication, cite this repository at the exact commit used.
