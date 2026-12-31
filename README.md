@@ -11,9 +11,19 @@
 
 [![Zenodo v2 exact verification](https://github.com/MiltonREB/sidon-autoconvolution-certificate/actions/workflows/zenodo-v2-verification.yml/badge.svg)](https://github.com/MiltonREB/sidon-autoconvolution-certificate/actions/workflows/zenodo-v2-verification.yml)
 
+## R5 — 31 December 2026
+
+**Latest bound in this series: C1a < 1.502640166673497724.**
+
+[Published preprint and frozen certificate](https://doi.org/10.5281/zenodo.25844817) · [R5 certificate details and reproduction](evidence/R5-2026-12-31/).
+
+R5 refines R4 and contains 3,958,344 integer heights, 7,916,687 linear convolution coefficients, and 41,943,040 modular positions checked across five NTT primes. The public package contains 555 audited Lean 4 declarations (548 discrete + 7 analytic) and a native Lean exhaustive coefficient audit. The project-internal fresh reproduction passed on 31 December 2026. This is a hybrid certificate, not a full kernel-only proof of the concrete continuous bound; external independent replay and peer review remain pending.
+
+Historical claims and evidence below are preserved.
+
 ## Published version 2.0
 
-**Best certified upper bound in this series: C1a < 1.502640212434909331 (F10).**
+**Best certified upper bound at the time of version 2.0: C1a < 1.502640212434909331 (F10).**
 
 | Construction | Strict upper bound |
 |---|---:|
